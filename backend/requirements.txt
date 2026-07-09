@@ -18,3 +18,10 @@ bcrypt==4.3.0
 
 # ─── HTTP Client (testes, integrações) ────────
 httpx==0.28.1
+
+# ─── Migrations (driver síncrono p/ Alembic) ──
+psycopg2-binary==2.9.10
+
+# ─── Testes ───────────────────────────────────
+pytest==8.3.4
+pytest-asyncio==0.25.2
