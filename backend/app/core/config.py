@@ -29,6 +29,11 @@ class Settings:
         # ─── Banco de dados ───────────────────────────
         self.DATABASE_URL: str = self._obrigatoria("DATABASE_URL")
 
+        # URL do dono do banco (usada pelo Alembic; fallback p/ DATABASE_URL).
+        self.DATABASE_URL_ADMIN: str = os.getenv(
+            "DATABASE_URL_ADMIN", self.DATABASE_URL
+        )
+
         # ─── Seguranca ────────────────────────────────
         self.SECRET_KEY: str = self._obrigatoria("SECRET_KEY")
         self.ALGORITHM: str = "HS256"

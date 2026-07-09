@@ -38,7 +38,8 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 # Seta a URL do banco a partir do .env (sobrescreve o alembic.ini)
-database_url = os.getenv("DATABASE_URL", "")
+# Migrations rodam como dono do banco (cria roles, tabelas, policies).
+database_url = os.getenv("DATABASE_URL_ADMIN", os.getenv("DATABASE_URL", ""))
 # Alembic precisa do driver sincrono (psycopg2), nao o async (asyncpg)
 # Troca asyncpg -> psycopg2 para o Alembic conseguir conectar
 sync_url = database_url.replace("+asyncpg", "")
