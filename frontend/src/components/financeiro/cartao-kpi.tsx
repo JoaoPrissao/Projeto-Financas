@@ -8,9 +8,9 @@ type CartaoKpiProps = {
 };
 
 const tons: Record<TomKpi, string> = {
-  neutro: "border-border",
-  positivo: "border-emerald-500",
-  negativo: "border-red-500",
+  neutro: "border-l-border",
+  positivo: "border-l-[#63B584]",
+  negativo: "border-l-[#DE7160]",
 };
 
 export function CartaoKpi({
@@ -20,9 +20,13 @@ export function CartaoKpi({
   tom = "neutro",
 }: CartaoKpiProps) {
   return (
-    <article className={`rounded-lg border-l-4 bg-card p-4 shadow-sm ${tons[tom]}`}>
-      <p className="text-sm text-muted-foreground">{titulo}</p>
-      <strong className="mt-3 block text-2xl font-semibold tracking-normal">
+    <article
+      className={`rounded-xl border border-border border-l-4 bg-card p-5 ${tons[tom]}`}
+    >
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+        {titulo}
+      </p>
+      <strong className="mt-4 block font-mono text-2xl font-medium tracking-[-0.02em]">
         {valor}
       </strong>
       <p className="mt-2 text-sm text-muted-foreground">{descricao}</p>

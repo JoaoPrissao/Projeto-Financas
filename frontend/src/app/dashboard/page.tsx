@@ -8,20 +8,24 @@ import { calcularResumo, formatarMoeda } from "@/lib/formatacao";
 export default function DashboardPage() {
   const resumo = calcularResumo(transacoesMock);
   const ultimasTransacoes = transacoesMock.slice(0, 4);
+  const gastosPorMes = [55, 70, 48, 82, 64, 76];
+  const meses = ["fev", "mar", "abr", "mai", "jun", "jul"];
 
   return (
-    <AppShell>
+    <AppShell ativo="dashboard">
       <div className="space-y-8">
         <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-sm text-muted-foreground">Visao geral</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-normal">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
+              Visao geral
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
               Dashboard financeiro
             </h1>
           </div>
           <Link
             href="/transacoes/nova"
-            className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            className="inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 lg:hidden"
           >
             Nova transacao
           </Link>
@@ -54,16 +58,65 @@ export default function DashboardPage() {
           />
         </section>
 
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-xl font-semibold tracking-normal">
-              Ultimas transacoes
-            </h2>
-            <Link href="/transacoes" className="text-sm font-medium text-primary">
-              Ver historico
-            </Link>
+        <section className="grid gap-4 xl:grid-cols-[360px_1fr]">
+          <article className="rounded-xl border border-border bg-card p-5">
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Gastos - 6 meses
+            </p>
+            <div className="mt-5 flex h-36 items-end gap-4">
+              {gastosPorMes.map((altura, indice) => (
+                <div
+                  key={meses[indice]}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+                >
+                  <div
+                    className={`w-full rounded-t-sm ${
+                      indice === gastosPorMes.length - 1 ? "bg-primary" : "bg-[#26282D]"
+                    }`}
+                    style={{ height: `${altura}%` }}
+                  />
+                  <span
+                    className={`font-mono text-xs ${
+                      indice === gastosPorMes.length - 1
+                        ? "text-foreground"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {meses[indice]}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="text-xl font-semibold tracking-tight">
+                Ultimas transacoes
+              </h2>
+              <Link href="/transacoes" className="text-sm font-semibold text-primary">
+                Ver historico
+              </Link>
+            </div>
+            <ListaTransacoes transacoes={ultimasTransacoes} />
+          </section>
+        </section>
+
+        <section className="rounded-xl border border-primary/30 bg-primary/5 p-5">
+          <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
+                Proximo sinal operacional
+              </p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Quando o backend liberar auth e transacoes, esta tela troca os
+                mocks por chamadas reais sem mudar a estrutura visual.
+              </p>
+            </div>
+            <span className="rounded-md border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
+              Fase 5
+            </span>
           </div>
-          <ListaTransacoes transacoes={ultimasTransacoes} />
         </section>
       </div>
     </AppShell>

@@ -4,22 +4,22 @@ import type { Transacao } from "@/types/financeiro";
 export function ListaTransacoes({ transacoes }: { transacoes: Transacao[] }) {
   if (transacoes.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+      <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
         Nenhuma transacao encontrada.
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="divide-y divide-border">
         {transacoes.map((transacao) => (
           <div
             key={transacao.id}
-            className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
+            className="grid gap-3 px-5 py-4 transition-colors hover:bg-secondary/60 sm:grid-cols-[1fr_auto] sm:items-center"
           >
             <div>
-              <p className="font-medium">{transacao.descricao}</p>
+              <p className="font-semibold">{transacao.descricao}</p>
               <p className="text-sm text-muted-foreground">
                 {transacao.categoria} - {transacao.conta} -{" "}
                 {formatarData(transacao.data)}
@@ -28,8 +28,8 @@ export function ListaTransacoes({ transacoes }: { transacoes: Transacao[] }) {
             <strong
               className={
                 transacao.tipo === "receita"
-                  ? "text-emerald-700"
-                  : "text-red-700"
+                  ? "font-mono font-semibold text-[#63B584]"
+                  : "font-mono font-semibold text-[#DE7160]"
               }
             >
               {transacao.tipo === "receita" ? "+" : "-"}
