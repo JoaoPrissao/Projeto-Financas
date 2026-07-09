@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   BarChart3,
   Landmark,
+  PieChart,
   PlusCircle,
   ReceiptText,
   WalletCards,
@@ -10,6 +11,7 @@ import {
 const itensNavegacao = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, id: "dashboard" },
   { href: "/transacoes", label: "Transacoes", icon: ReceiptText, id: "transacoes" },
+  { href: "/relatorios", label: "Relatorios", icon: PieChart, id: "relatorios" },
   {
     href: "/transacoes/nova",
     label: "Nova transacao",
@@ -19,7 +21,7 @@ const itensNavegacao = [
   { href: "/dashboard", label: "Orcamentos", icon: WalletCards, id: "orcamentos" },
 ];
 
-type RotaAtiva = "dashboard" | "transacoes" | "nova-transacao";
+type RotaAtiva = "dashboard" | "transacoes" | "relatorios" | "nova-transacao";
 
 export function AppShell({
   children,
@@ -84,15 +86,15 @@ export function AppShell({
             <Link href="/dashboard" className="font-semibold tracking-tight lg:hidden">
               Projeto Financas<span className="text-primary">.</span>
             </Link>
-            <nav className="flex flex-wrap gap-2 lg:hidden">
-              {itensNavegacao.slice(0, 3).map((item) => {
+            <nav className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
+              {itensNavegacao.slice(0, 4).map((item) => {
                 const Icone = item.icon;
                 const estaAtivo = item.id === ativo;
                 return (
                   <Link
                     key={item.id}
                     href={item.href}
-                    className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                       estaAtivo
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card text-muted-foreground hover:text-foreground"
