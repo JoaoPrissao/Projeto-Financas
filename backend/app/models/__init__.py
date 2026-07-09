@@ -5,7 +5,13 @@ enxergue todas as tabelas via Base.metadata.
 
 from app.models.categoria import Categoria
 from app.models.conta import Conta
+from app.models.fatura import Fatura
+from app.models.parcelamento import Parcelamento
+from app.models.recorrencia import Recorrencia
 from app.models.tenant import Tenant
 from app.models.usuario import Usuario
 
-__all__ = ["Tenant", "Usuario", "Conta", "Categoria"]
+__all__ = [
+    "Tenant", "Usuario", "Conta", "Categoria",
+    "Parcelamento", "Recorrencia", "Fatura",
+]
