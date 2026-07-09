@@ -1,0 +1,82 @@
+"""
+main.py — FastAPI application + lifespan.
+
+Evolucao do Gerezin CRM:
+- Gerezin: init_db + migrate_db no lifespan (DDL + migrations manuais)
+- Aqui: verificar_conexao no lifespan (Alembic cuida das migrations)
+- Gerezin: SecurityHeadersMiddleware + GZip + CORS
+- Aqui: CORS por enquanto; SecurityHeaders + GZip na Fase 6 (polimento)
+
+Referencia Gerezin: backend/main.py
+"""
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core.config import settings
+from app.core.database import verificar_conexao, fechar_engine
+
+# Configura logging basico
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+
+# ─── Lifespan ─────────────────────────────────
+# Gerezin: init_db() + migrate_db() + init_demo_db() + migrate_demo_db()
+# Aqui: so verifica conexao — Alembic gerencia o schema
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup e shutdown da aplicacao.
+
+    Startup: verifica se o banco esta acessivel.
+    Shutdown: fecha o pool de conexoes (igual close_pools do Gerezin).
+    """
+    logger.info("Iniciando Projeto Financas...")
+    await verificar_conexao()
+    logger.info("Projeto Financas pronto.")
+    yield
+    logger.info("Encerrando Projeto Financas...")
+    await fechar_engine()
+
+
+# ─── App ──────────────────────────────────────
+app = FastAPI(
+    title="Projeto Financas",
+    description="SaaS de controle de despesas e financas pessoais",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+
+# ─── Middlewares ──────────────────────────────
+# CORS — mesmo padrao do Gerezin, mas origens vem do .env
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
+
+# ─── Rotas base ───────────────────────────────
+@app.get("/health")
+async def health_check():
+    """Health check — verifica se a API esta respondendo.
+
+    Gerezin fazia SELECT 1 no banco; aqui simplificamos para
+    retorno direto (o lifespan ja valida a conexao no startup).
+    """
+    return {"status": "ok"}
+
+
+# ─── Routers (Fase 2/3) ──────────────────────
+# app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
+# app.include_router(transacoes_router, prefix="/api/v1/transacoes", tags=["transacoes"])
+# app.include_router(categorias_router, prefix="/api/v1/categorias", tags=["categorias"])

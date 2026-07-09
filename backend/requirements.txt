@@ -1,0 +1,20 @@
+# ─── Web Framework ────────────────────────────
+fastapi==0.115.12
+uvicorn[standard]==0.34.3
+python-multipart==0.0.20
+
+# ─── Banco de Dados ───────────────────────────
+sqlalchemy[asyncio]==2.0.41
+asyncpg==0.30.0
+alembic==1.16.2
+
+# ─── Configuração ─────────────────────────────
+python-dotenv==1.1.0
+
+# ─── Autenticação ─────────────────────────────
+pyjwt==2.10.1
+passlib[bcrypt]==1.7.4
+bcrypt==4.3.0
+
+# ─── HTTP Client (testes, integrações) ────────
+httpx==0.28.1
