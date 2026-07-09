@@ -18,10 +18,15 @@ const itensNavegacao = [
     icon: PlusCircle,
     id: "nova-transacao",
   },
-  { href: "/dashboard", label: "Orcamentos", icon: WalletCards, id: "orcamentos" },
+  { href: "/orcamentos", label: "Orcamentos", icon: WalletCards, id: "orcamentos" },
 ];
 
-type RotaAtiva = "dashboard" | "transacoes" | "relatorios" | "nova-transacao";
+type RotaAtiva =
+  | "dashboard"
+  | "transacoes"
+  | "relatorios"
+  | "nova-transacao"
+  | "orcamentos";
 
 export function AppShell({
   children,
@@ -30,6 +35,11 @@ export function AppShell({
   children: React.ReactNode;
   ativo: RotaAtiva;
 }) {
+  const itensMobile = [
+    ...itensNavegacao.filter((item) => item.id === ativo),
+    ...itensNavegacao.filter((item) => item.id !== ativo),
+  ];
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-sidebar-border bg-sidebar px-3 py-4 lg:flex lg:flex-col">
@@ -86,8 +96,8 @@ export function AppShell({
             <Link href="/dashboard" className="font-semibold tracking-tight lg:hidden">
               Projeto Financas<span className="text-primary">.</span>
             </Link>
-            <nav className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
-              {itensNavegacao.slice(0, 4).map((item) => {
+            <nav className="scrollbar-none flex gap-2 overflow-x-auto pb-1 lg:hidden">
+              {itensMobile.map((item) => {
                 const Icone = item.icon;
                 const estaAtivo = item.id === ativo;
                 return (
