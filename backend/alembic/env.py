@@ -26,6 +26,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file_
 # Importa o Base com todos os models registrados
 # Na Fase 2, cada model importado aqui sera detectado pelo autogenerate
 from app.core.database import Base
+import app.models  # noqa: F401 — registra todos os models em Base.metadata
 
 # ─── Configuracao do Alembic ──────────────────
 config = context.config
