@@ -202,8 +202,83 @@ def upgrade() -> None:
         ondelete="SET NULL",
     )
 
+    # ─── Grants p/ o role da aplicação ────────────
+    op.execute("GRANT USAGE ON SCHEMA public TO financas_app;")
+    op.execute(
+        "GRANT SELECT, INSERT, UPDATE, DELETE "
+        "ON ALL TABLES IN SCHEMA public TO financas_app;"
+    )
+
+    # ─── RLS: expressão do tenant atual ───────────
+    # NULLIF trata GUC ausente/vazio -> NULL -> nega tudo (default seguro).
+    tenant_expr = (
+        "NULLIF(current_setting('app.current_tenant', true), '')::uuid"
+    )
+
+    # Tabelas com coluna tenant_id -> policy padrão de isolamento.
+    tabelas_tenant = [
+        "usuarios", "contas", "parcelamentos", "recorrencias",
+        "faturas", "transacoes", "orcamentos",
+    ]
+    for tabela in tabelas_tenant:
+        op.execute(f"ALTER TABLE {tabela} ENABLE ROW LEVEL SECURITY;")
+        op.execute(
+            f"CREATE POLICY tenant_isolation ON {tabela} "
+            f"USING (tenant_id = {tenant_expr}) "
+            f"WITH CHECK (tenant_id = {tenant_expr});"
+        )
+
+    # tenants: o próprio id é o tenant.
+    op.execute("ALTER TABLE tenants ENABLE ROW LEVEL SECURITY;")
+    op.execute(
+        f"CREATE POLICY tenant_self ON tenants "
+        f"USING (id = {tenant_expr}) "
+        f"WITH CHECK (id = {tenant_expr});"
+    )
+
+    # categorias: leitura vê as próprias + as globais; escrita só as próprias.
+    op.execute("ALTER TABLE categorias ENABLE ROW LEVEL SECURITY;")
+    op.execute(
+        f"CREATE POLICY categorias_leitura ON categorias FOR SELECT "
+        f"USING (tenant_id = {tenant_expr} OR tenant_id IS NULL);"
+    )
+    op.execute(
+        f"CREATE POLICY categorias_escrita ON categorias FOR ALL "
+        f"USING (tenant_id = {tenant_expr}) "
+        f"WITH CHECK (tenant_id = {tenant_expr});"
+    )
+
+    # ─── Seed: categorias-padrão globais (tenant_id NULL) ──
+    # Roda como dono (superuser) -> bypassa RLS -> insere globais.
+    despesas = [
+        "Alimentação", "Transporte", "Moradia", "Saúde", "Lazer",
+        "Educação", "Compras", "Contas e Assinaturas", "Outros",
+    ]
+    receitas = ["Salário", "Freelance", "Investimentos", "Outros"]
+    valores = ", ".join(
+        [f"(NULL, '{n}', 'despesa')" for n in despesas]
+        + [f"(NULL, '{n}', 'receita')" for n in receitas]
+    )
+    op.execute(
+        f"INSERT INTO categorias (tenant_id, nome, tipo) VALUES {valores};"
+    )
+
 
 def downgrade() -> None:
+    # Remove seed, policies e RLS antes de derrubar as tabelas.
+    op.execute("DELETE FROM categorias WHERE tenant_id IS NULL;")
+    for tabela in [
+        "usuarios", "contas", "parcelamentos", "recorrencias",
+        "faturas", "transacoes", "orcamentos",
+    ]:
+        op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {tabela};")
+    op.execute("DROP POLICY IF EXISTS tenant_self ON tenants;")
+    op.execute("DROP POLICY IF EXISTS categorias_leitura ON categorias;")
+    op.execute("DROP POLICY IF EXISTS categorias_escrita ON categorias;")
+    op.execute(
+        "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM financas_app;"
+    )
+
     op.drop_constraint(
         "fk_faturas_transacao_pagamento", "faturas", type_="foreignkey"
     )
