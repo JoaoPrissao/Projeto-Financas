@@ -2,14 +2,12 @@ import Link from "next/link";
 import { CartaoKpi } from "@/components/financeiro/cartao-kpi";
 import { ListaTransacoes } from "@/components/financeiro/lista-transacoes";
 import { AppShell } from "@/components/layout/app-shell";
-import { transacoesMock } from "@/lib/dados-mock";
-import { calcularResumo, formatarMoeda } from "@/lib/formatacao";
+import { obterDadosDashboard } from "@/lib/api/financeiro";
+import { formatarMoeda } from "@/lib/formatacao";
 
-export default function DashboardPage() {
-  const resumo = calcularResumo(transacoesMock);
-  const ultimasTransacoes = transacoesMock.slice(0, 4);
-  const gastosPorMes = [55, 70, 48, 82, 64, 76];
-  const meses = ["fev", "mar", "abr", "mai", "jun", "jul"];
+export default async function DashboardPage() {
+  const { resumo, ultimasTransacoes, gastosPorMes, meses } =
+    await obterDadosDashboard();
 
   return (
     <AppShell ativo="dashboard">

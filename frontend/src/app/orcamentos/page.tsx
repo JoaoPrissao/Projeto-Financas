@@ -1,11 +1,11 @@
 import { CalendarClock, ShieldCheck, TriangleAlert } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { obterDadosOrcamentos } from "@/lib/api/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatacao";
 import {
   calcularDisponivelOrcamento,
   calcularPercentualOrcamento,
   obterStatusOrcamento,
-  orcamentosDetalhadosMock,
   type StatusOrcamento,
 } from "@/lib/orcamentos-mock";
 
@@ -33,17 +33,14 @@ const estilosStatus: Record<
   },
 };
 
-export default function OrcamentosPage() {
-  const limiteTotal = orcamentosDetalhadosMock.reduce(
-    (total, orcamento) => total + orcamento.limite,
-    0,
-  );
-  const usadoTotal = orcamentosDetalhadosMock.reduce(
-    (total, orcamento) => total + orcamento.usado,
-    0,
-  );
-  const disponivelTotal = Math.max(limiteTotal - usadoTotal, 0);
-  const percentualTotal = Math.round((usadoTotal / limiteTotal) * 100);
+export default async function OrcamentosPage() {
+  const {
+    orcamentos,
+    limiteTotal,
+    usadoTotal,
+    disponivelTotal,
+    percentualTotal,
+  } = await obterDadosOrcamentos();
 
   return (
     <AppShell ativo="orcamentos">
@@ -101,7 +98,7 @@ export default function OrcamentosPage() {
 
         <section className="grid gap-4 xl:grid-cols-[1fr_360px]">
           <div className="grid gap-4">
-            {orcamentosDetalhadosMock.map((orcamento) => {
+            {orcamentos.map((orcamento) => {
               const percentual = calcularPercentualOrcamento(orcamento);
               const disponivel = calcularDisponivelOrcamento(orcamento);
               const status = obterStatusOrcamento(percentual);
@@ -178,7 +175,7 @@ export default function OrcamentosPage() {
                 Distribuicao
               </p>
               <div className="mt-5 space-y-3">
-                {orcamentosDetalhadosMock.map((orcamento) => {
+                {orcamentos.map((orcamento) => {
                   const peso = Math.round((orcamento.limite / limiteTotal) * 100);
                   return (
                     <div key={orcamento.id}>

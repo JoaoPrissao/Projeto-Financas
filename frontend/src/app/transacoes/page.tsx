@@ -1,25 +1,9 @@
-"use client";
-
-import { useMemo, useState } from "react";
-import {
-  ControlesFiltrosTransacoes,
-  filtrarTransacoes,
-  type FiltrosTransacoes,
-} from "@/components/financeiro/filtros-transacoes";
-import { ListaTransacoes } from "@/components/financeiro/lista-transacoes";
 import { AppShell } from "@/components/layout/app-shell";
-import { transacoesMock } from "@/lib/dados-mock";
+import { listarTransacoes } from "@/lib/api/financeiro";
+import { TransacoesClient } from "./transacoes-client";
 
-export default function TransacoesPage() {
-  const [filtros, setFiltros] = useState<FiltrosTransacoes>({
-    termo: "",
-    tipo: "todos",
-  });
-
-  const transacoesFiltradas = useMemo(
-    () => filtrarTransacoes(transacoesMock, filtros),
-    [filtros],
-  );
+export default async function TransacoesPage() {
+  const transacoes = await listarTransacoes();
 
   return (
     <AppShell ativo="transacoes">
@@ -32,8 +16,7 @@ export default function TransacoesPage() {
             Historico de transacoes
           </h1>
         </section>
-        <ControlesFiltrosTransacoes filtros={filtros} onChange={setFiltros} />
-        <ListaTransacoes transacoes={transacoesFiltradas} />
+        <TransacoesClient transacoes={transacoes} />
       </div>
     </AppShell>
   );

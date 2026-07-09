@@ -1,15 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { obterDadosRelatorios } from "@/lib/api/financeiro";
 import { formatarMoeda } from "@/lib/formatacao";
-import {
-  evolucaoMensalMock,
-  gastosPorCategoriaMock,
-  insightsFinanceirosMock,
-  orcamentosMock,
-} from "@/lib/relatorios-mock";
-
-const maiorValorMensal = Math.max(
-  ...evolucaoMensalMock.flatMap((item) => [item.receitas, item.despesas]),
-);
 
 const tonsInsight = {
   ambar: "border-primary/35 bg-primary/5 text-primary",
@@ -17,13 +8,16 @@ const tonsInsight = {
   negativo: "border-[#DE7160]/35 bg-[#DE7160]/5 text-[#DE7160]",
 };
 
-export default function RelatoriosPage() {
-  const totalDespesas = gastosPorCategoriaMock.reduce(
-    (total, item) => total + item.valor,
-    0,
-  );
-  const mesAtual = evolucaoMensalMock.at(-1);
-  const resultadoAtual = mesAtual ? mesAtual.receitas - mesAtual.despesas : 0;
+export default async function RelatoriosPage() {
+  const {
+    evolucaoMensal,
+    gastosPorCategoria,
+    orcamentos,
+    insightsFinanceiros,
+    totalDespesas,
+    resultadoAtual,
+    maiorValorMensal,
+  } = await obterDadosRelatorios();
 
   return (
     <AppShell ativo="relatorios">
@@ -70,7 +64,7 @@ export default function RelatoriosPage() {
             </div>
 
             <div className="mt-8 flex h-72 items-end gap-4">
-              {evolucaoMensalMock.map((item) => (
+              {evolucaoMensal.map((item) => (
                 <div key={item.mes} className="flex h-full flex-1 flex-col justify-end gap-2">
                   <div className="flex h-full items-end gap-1.5">
                     <div
@@ -111,7 +105,7 @@ export default function RelatoriosPage() {
               {formatarMoeda(totalDespesas)}
             </p>
             <div className="mt-6 space-y-5">
-              {gastosPorCategoriaMock.map((item) => (
+              {gastosPorCategoria.map((item) => (
                 <div key={item.categoria}>
                   <div className="flex items-center justify-between gap-3 text-sm">
                     <span className="font-semibold">{item.categoria}</span>
@@ -140,7 +134,7 @@ export default function RelatoriosPage() {
               Orcamentos mockados
             </p>
             <div className="mt-6 space-y-5">
-              {orcamentosMock.map((orcamento) => {
+              {orcamentos.map((orcamento) => {
                 const percentual = Math.round((orcamento.usado / orcamento.limite) * 100);
                 return (
                   <div key={orcamento.nome}>
@@ -171,7 +165,7 @@ export default function RelatoriosPage() {
               Leituras do mes
             </p>
             <div className="mt-5 grid gap-3">
-              {insightsFinanceirosMock.map((insight) => (
+              {insightsFinanceiros.map((insight) => (
                 <div
                   key={insight.titulo}
                   className={`rounded-xl border p-4 ${tonsInsight[insight.tom]}`}
