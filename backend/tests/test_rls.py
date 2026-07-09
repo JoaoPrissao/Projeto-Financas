@@ -1,0 +1,50 @@
+"""Testes de RLS: um tenant nunca enxerga dados de outro."""
+
+import uuid
+
+from sqlalchemy import text
+
+
+async def _seed_dois_tenants(admin_engine):
+    a, b = uuid.uuid4(), uuid.uuid4()
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text("INSERT INTO tenants (id, nome) VALUES (:a,'A'),(:b,'B')"),
+            {"a": a, "b": b},
+        )
+        for tid, nome in [(a, "Conta A"), (b, "Conta B")]:
+            await c.execute(
+                text(
+                    "INSERT INTO contas (tenant_id, nome, tipo) "
+                    "VALUES (:t, :n, 'corrente')"
+                ),
+                {"t": tid, "n": nome},
+            )
+    return a, b
+
+
+async def test_app_so_ve_seu_proprio_tenant(admin_engine, app_engine):
+    a, b = await _seed_dois_tenants(admin_engine)
+    async with app_engine.connect() as c:
+        await c.execute(text(f"SET app.current_tenant = '{a}'"))
+        res = await c.execute(text("SELECT tenant_id FROM contas"))
+        linhas = res.fetchall()
+    assert len(linhas) == 1
+    assert linhas[0][0] == a
+
+
+async def test_categorias_globais_visiveis_a_todos(admin_engine, app_engine):
+    a, _ = await _seed_dois_tenants(admin_engine)
+    async with app_engine.connect() as c:
+        await c.execute(text(f"SET app.current_tenant = '{a}'"))
+        res = await c.execute(
+            text("SELECT count(*) FROM categorias WHERE tenant_id IS NULL")
+        )
+        assert res.scalar() == 13
+
+
+async def test_sem_tenant_setado_nao_ve_nada(admin_engine, app_engine):
+    await _seed_dois_tenants(admin_engine)
+    async with app_engine.connect() as c:
+        res = await c.execute(text("SELECT count(*) FROM contas"))
+        assert res.scalar() == 0
