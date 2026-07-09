@@ -4,5 +4,6 @@ enxergue todas as tabelas via Base.metadata.
 """
 
 from app.models.tenant import Tenant
+from app.models.usuario import Usuario
 
-__all__ = ["Tenant"]
+__all__ = ["Tenant", "Usuario"]
