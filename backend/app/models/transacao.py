@@ -38,6 +38,12 @@ class Transacao(Base, UUIDMixin, TimestampMixin):
             "sentido IN ('entrada', 'saida')", name="ck_transacoes_sentido"
         ),
         CheckConstraint("valor > 0", name="ck_transacoes_valor_positivo"),
+        CheckConstraint(
+            "(tipo = 'despesa' AND sentido = 'saida') "
+            "OR (tipo = 'receita' AND sentido = 'entrada') "
+            "OR (tipo = 'transferencia')",
+            name="ck_transacoes_tipo_sentido",
+        ),
     )
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(
