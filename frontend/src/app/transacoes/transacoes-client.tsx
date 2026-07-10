@@ -27,7 +27,13 @@ export function TransacoesClient({ transacoes }: TransacoesClientProps) {
   return (
     <>
       <ControlesFiltrosTransacoes filtros={filtros} onChange={setFiltros} />
-      <ListaTransacoes transacoes={transacoesFiltradas} />
+      <ListaTransacoes
+        transacoes={transacoesFiltradas}
+        vazio={{
+          titulo: "Nenhum resultado encontrado",
+          descricao: "Ajuste busca ou tipo para ampliar o historico exibido.",
+        }}
+      />
     </>
   );
 }

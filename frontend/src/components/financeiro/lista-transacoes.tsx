@@ -1,12 +1,26 @@
+import { EstadoTela } from "@/components/ui/estado-tela";
 import { formatarData, formatarMoeda } from "@/lib/formatacao";
 import type { Transacao } from "@/types/financeiro";
 
-export function ListaTransacoes({ transacoes }: { transacoes: Transacao[] }) {
+type ListaTransacoesProps = {
+  transacoes: Transacao[];
+  vazio?: {
+    titulo: string;
+    descricao: string;
+  };
+};
+
+export function ListaTransacoes({ transacoes, vazio }: ListaTransacoesProps) {
   if (transacoes.length === 0) {
     return (
-      <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-        Nenhuma transacao encontrada.
-      </div>
+      <EstadoTela
+        titulo={vazio?.titulo ?? "Nenhuma transacao encontrada"}
+        descricao={
+          vazio?.descricao ??
+          "Quando houver lancamentos no periodo, eles aparecem aqui."
+        }
+        acao={{ href: "/transacoes/nova", label: "Nova transacao" }}
+      />
     );
   }
 
