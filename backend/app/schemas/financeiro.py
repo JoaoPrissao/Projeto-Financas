@@ -12,7 +12,15 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+def _normaliza_nome_tag(nome: str) -> str:
+    """Trim + lowercase — 'Viagem' e 'viagem' resolvem para a mesma tag."""
+    nome = nome.strip().lower()
+    if not (1 <= len(nome) <= 40):
+        raise ValueError("nome da tag deve ter entre 1 e 40 caracteres.")
+    return nome
 
 
 class CategoriaResponse(BaseModel):
@@ -172,3 +180,22 @@ class RelatorioCategoriaResponse(BaseModel):
     tipo: Literal["despesa", "receita"]
     total: float
     quantidade: int
+
+
+class TagResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    nome: str
+
+
+class TagCreate(BaseModel):
+    """Payload de POST /tags. `nome` é normalizado (trim + lowercase) antes de
+    gravar — evita 'Viagem' e 'viagem' virarem tags diferentes."""
+
+    nome: str = Field(min_length=1, max_length=40)
+
+    @field_validator("nome")
+    @classmethod
+    def _valida_nome(cls, v: str) -> str:
+        return _normaliza_nome_tag(v)

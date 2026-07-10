@@ -22,6 +22,7 @@ from app.api.v1 import contas as contas_router
 from app.api.v1 import dashboard as dashboard_router
 from app.api.v1 import orcamentos as orcamentos_router
 from app.api.v1 import relatorios as relatorios_router
+from app.api.v1 import tags as tags_router
 from app.api.v1 import transacoes as transacoes_router
 from app.core.config import settings
 from app.core.database import verificar_conexao, fechar_engine
@@ -104,4 +105,7 @@ app.include_router(
 )
 app.include_router(
     relatorios_router.router, prefix="/api/v1/relatorios", tags=["relatorios"]
+)
+app.include_router(
+    tags_router.router, prefix="/api/v1/tags", tags=["tags"]
 )
