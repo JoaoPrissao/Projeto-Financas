@@ -1,15 +1,17 @@
-"""transacoes.py — GET /api/v1/transacoes (lista paginada com filtros)."""
+"""transacoes.py — GET/POST /api/v1/transacoes."""
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db_com_tenant
-from app.schemas.financeiro import TransacaoResponse
+from app.schemas.financeiro import TransacaoCreate, TransacaoResponse
 
 router = APIRouter()
+
+_SENTIDO_POR_TIPO = {"despesa": "saida", "receita": "entrada"}
 
 
 @router.get("", response_model=list[TransacaoResponse])
@@ -52,3 +54,74 @@ async def listar_transacoes(
         params,
     )
     return res.fetchall()
+
+
+@router.post("", response_model=TransacaoResponse, status_code=status.HTTP_201_CREATED)
+async def criar_transacao(
+    payload: TransacaoCreate,
+    db: AsyncSession = Depends(get_db_com_tenant),
+):
+    """Cria uma transação (despesa/receita). `conta`/`categoria` chegam como
+    nome; são resolvidos para id via SELECT sob RLS — só enxergam contas do
+    próprio tenant e categorias globais + do tenant, então um nome de outro
+    tenant nunca é encontrado (404), nunca alcança o INSERT. `sentido` é
+    sempre derivado de `tipo`, o cliente não escolhe."""
+    conta_id = (
+        await db.execute(
+            text("SELECT id FROM contas WHERE nome = :nome"),
+            {"nome": payload.conta},
+        )
+    ).scalar()
+    if conta_id is None:
+        raise HTTPException(status_code=404, detail="Conta não encontrada.")
+
+    categoria_id = None
+    if payload.categoria is not None:
+        categoria_id = (
+            await db.execute(
+                text(
+                    "SELECT id FROM categorias WHERE nome = :nome AND tipo = :tipo "
+                    "ORDER BY tenant_id NULLS LAST LIMIT 1"
+                ),
+                {"nome": payload.categoria, "tipo": payload.tipo},
+            )
+        ).scalar()
+        if categoria_id is None:
+            raise HTTPException(status_code=404, detail="Categoria não encontrada.")
+
+    row = (
+        await db.execute(
+            text(
+                "INSERT INTO transacoes "
+                "(tenant_id, conta_id, categoria_id, tipo, sentido, valor, "
+                " data, descricao) "
+                "VALUES ("
+                "  NULLIF(current_setting('app.current_tenant', true), '')::uuid, "
+                "  :conta_id, :categoria_id, :tipo, :sentido, :valor, "
+                "  :data, :descricao"
+                ") "
+                "RETURNING id"
+            ),
+            {
+                "conta_id": conta_id,
+                "categoria_id": categoria_id,
+                "tipo": payload.tipo,
+                "sentido": _SENTIDO_POR_TIPO[payload.tipo],
+                "valor": payload.valor,
+                "data": payload.data,
+                "descricao": payload.descricao,
+            },
+        )
+    ).fetchone()
+
+    return {
+        "id": row.id,
+        "tipo": payload.tipo,
+        "descricao": payload.descricao,
+        "valor": payload.valor,
+        "categoria": payload.categoria,
+        "conta": payload.conta,
+        "data": payload.data,
+        "categoria_id": categoria_id,
+        "conta_id": conta_id,
+    }

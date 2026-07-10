@@ -133,3 +133,164 @@ async def test_transacoes_isola_por_tenant(client, usuario, admin_engine):
     descricoes = {t["descricao"] for t in resp.json()}
     assert "Alheia" not in descricoes
     assert descricoes == {"Salario", "Mercado"}
+
+
+# ─── Criação de transações (POST) ─────────────
+async def _cria_conta(admin_engine, tenant_id, nome="Corrente"):
+    async with admin_engine.begin() as c:
+        conta_id = (
+            await c.execute(
+                text(
+                    "INSERT INTO contas (tenant_id, nome, tipo, saldo_inicial) "
+                    "VALUES (:t, :n, 'corrente', 100) RETURNING id"
+                ),
+                {"t": tenant_id, "n": nome},
+            )
+        ).scalar()
+    return conta_id
+
+
+async def test_criar_transacao_despesa_deriva_sentido_saida(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa",
+            "descricao": "Mercado",
+            "valor": 45.5,
+            "data": "2026-07-10",
+            "conta": "Corrente",
+            "categoria": "Alimentação",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["tipo"] == "despesa"
+    assert body["valor"] == 45.5
+    assert body["conta"] == "Corrente"
+    assert body["categoria"] == "Alimentação"
+
+    async with admin_engine.begin() as c:
+        sentido = (
+            await c.execute(
+                text("SELECT sentido FROM transacoes WHERE descricao = 'Mercado'")
+            )
+        ).scalar()
+    assert sentido == "saida"
+
+
+async def test_criar_transacao_receita_deriva_sentido_entrada(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "receita",
+            "descricao": "Salario",
+            "valor": 3000,
+            "data": "2026-07-05",
+            "conta": "Corrente",
+            "categoria": "Salário",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    async with admin_engine.begin() as c:
+        sentido = (
+            await c.execute(
+                text("SELECT sentido FROM transacoes WHERE descricao = 'Salario'")
+            )
+        ).scalar()
+    assert sentido == "entrada"
+
+
+async def test_criar_transacao_sem_categoria(client, usuario, admin_engine):
+    await _cria_conta(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa",
+            "descricao": "Diversos",
+            "valor": 10,
+            "data": "2026-07-05",
+            "conta": "Corrente",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["categoria"] is None
+
+
+async def test_criar_transacao_conta_inexistente_retorna_404(client, usuario):
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa",
+            "descricao": "Mercado",
+            "valor": 10,
+            "data": "2026-07-05",
+            "conta": "Nao Existe",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_criar_transacao_categoria_inexistente_retorna_404(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa",
+            "descricao": "Mercado",
+            "valor": 10,
+            "data": "2026-07-05",
+            "conta": "Corrente",
+            "categoria": "Categoria Fantasma",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_criar_transacao_valor_zero_retorna_422(client, usuario, admin_engine):
+    await _cria_conta(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa",
+            "descricao": "Mercado",
+            "valor": 0,
+            "data": "2026-07-05",
+            "conta": "Corrente",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_transacao_nao_alcanca_conta_de_outro_tenant(
+    client, usuario, admin_engine
+):
+    """A conta é resolvida pelo nome sob RLS: sem tenant setado corretamente,
+    o nome de uma conta alheia simplesmente não é encontrado (404), nunca
+    vazando nem permitindo escrita cruzada."""
+    outro = await _cria_tenant_avulso(admin_engine)  # cria "Conta Alheia"
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa",
+            "descricao": "Invasao",
+            "valor": 10,
+            "data": "2026-07-05",
+            "conta": "Conta Alheia",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404

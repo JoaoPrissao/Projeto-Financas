@@ -69,6 +69,31 @@ async def test_app_nao_escreve_em_tenant_alheio(admin_engine, app_engine):
             )
 
 
+async def test_app_nao_escreve_transacao_em_tenant_alheio(admin_engine, app_engine):
+    """Mesma policy tenant_isolation, agora em `transacoes` (tabela nova que
+    passa a receber escrita via API nesta fase): tenant A não insere uma
+    transação com tenant_id = B, mesmo com conta_id válida de B (FK
+    satisfeita) — só o WITH CHECK bloqueia."""
+    a, b = await _seed_dois_tenants(admin_engine)
+    async with admin_engine.begin() as c:
+        conta_b = (
+            await c.execute(
+                text("SELECT id FROM contas WHERE tenant_id = :t"), {"t": b}
+            )
+        ).scalar()
+    with pytest.raises(ProgrammingError):
+        async with app_engine.begin() as c:
+            await c.execute(text(f"SET app.current_tenant = '{a}'"))
+            await c.execute(
+                text(
+                    "INSERT INTO transacoes "
+                    "(tenant_id, conta_id, tipo, sentido, valor, data, descricao) "
+                    "VALUES (:t, :c, 'despesa', 'saida', 10, '2026-07-10', 'Invasora')"
+                ),
+                {"t": b, "c": conta_b},
+            )
+
+
 async def test_app_nao_cria_categoria_global(admin_engine, app_engine):
     """WITH CHECK da policy categorias_escrita: tenant_id = GUC é exigido, e
     NULL nunca é igual ao GUC — tenant A não consegue criar categoria global

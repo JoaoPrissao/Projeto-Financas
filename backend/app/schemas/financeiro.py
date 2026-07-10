@@ -10,6 +10,7 @@ Alinhados ao contrato que o frontend já modela em
 
 import uuid
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -51,3 +52,18 @@ class TransacaoResponse(BaseModel):
     data: date
     categoria_id: uuid.UUID | None = None
     conta_id: uuid.UUID
+
+
+class TransacaoCreate(BaseModel):
+    """Payload de POST /transacoes. MVP: só despesa/receita (o form
+    não modela transferência ainda). `conta`/`categoria` vêm por NOME — mesmo
+    formato do TransacaoResponse — e são resolvidos para id no backend, sob
+    RLS, dentro do próprio tenant. `sentido` não é aceito: é derivado de
+    `tipo` (despesa -> saida, receita -> entrada)."""
+
+    tipo: Literal["despesa", "receita"]
+    descricao: str = Field(min_length=1, max_length=200)
+    valor: float = Field(gt=0)
+    data: date
+    conta: str = Field(min_length=1)
+    categoria: str | None = None
