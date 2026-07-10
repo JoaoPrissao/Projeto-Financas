@@ -100,6 +100,25 @@ class TransacaoCreate(BaseModel):
     categoria: str | None = None
 
 
+class TransferenciaCreate(BaseModel):
+    """Payload de POST /transacoes/transferencia. Cria 2 linhas em `transacoes`
+    (mesmo `transferencia_id`, `conta_origem` saida / `conta_destino`
+    entrada) — nunca tem categoria (mover dinheiro entre contas próprias não
+    é receita nem despesa)."""
+
+    conta_origem: str = Field(min_length=1)
+    conta_destino: str = Field(min_length=1)
+    valor: float = Field(gt=0)
+    data: date
+    descricao: str = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _contas_diferentes(self):
+        if self.conta_origem == self.conta_destino:
+            raise ValueError("conta_origem e conta_destino devem ser diferentes.")
+        return self
+
+
 class ResumoFinanceiroResponse(BaseModel):
     """GET /dashboard — resumo do mês corrente. Exclui sempre
     tipo='transferencia' (senão infla os dois lados da soma)."""

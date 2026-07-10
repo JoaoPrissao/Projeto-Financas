@@ -1,14 +1,18 @@
 """transacoes.py — GET/POST/PUT/DELETE /api/v1/transacoes."""
 
 from datetime import date
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db_com_tenant
-from app.schemas.financeiro import TransacaoCreate, TransacaoResponse
+from app.schemas.financeiro import (
+    TransacaoCreate,
+    TransacaoResponse,
+    TransferenciaCreate,
+)
 
 router = APIRouter()
 
@@ -136,6 +140,63 @@ async def criar_transacao(
         "categoria_id": categoria_id,
         "conta_id": conta_id,
     }
+
+
+@router.post(
+    "/transferencia",
+    response_model=list[TransacaoResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def criar_transferencia(
+    payload: TransferenciaCreate,
+    db: AsyncSession = Depends(get_db_com_tenant),
+):
+    """Transferência entre 2 contas do próprio tenant: 2 linhas em
+    `transacoes` com o mesmo `transferencia_id` (origem `saida`, destino
+    `entrada`), sem categoria — mover dinheiro entre contas próprias não é
+    receita nem despesa. `conta_origem`/`conta_destino` resolvidas por nome
+    sob RLS, mesma defesa do POST normal."""
+    conta_origem_id = await _resolve_conta(db, payload.conta_origem)
+    conta_destino_id = await _resolve_conta(db, payload.conta_destino)
+    transferencia_id = uuid4()
+
+    res = await db.execute(
+        text(
+            "INSERT INTO transacoes "
+            "(tenant_id, conta_id, tipo, sentido, valor, data, descricao, "
+            " transferencia_id) "
+            "VALUES "
+            "  (NULLIF(current_setting('app.current_tenant', true), '')::uuid, "
+            "   :conta_origem, 'transferencia', 'saida', :valor, :data, "
+            "   :descricao, :transferencia_id), "
+            "  (NULLIF(current_setting('app.current_tenant', true), '')::uuid, "
+            "   :conta_destino, 'transferencia', 'entrada', :valor, :data, "
+            "   :descricao, :transferencia_id) "
+            "RETURNING id, sentido"
+        ),
+        {
+            "conta_origem": conta_origem_id,
+            "conta_destino": conta_destino_id,
+            "valor": payload.valor,
+            "data": payload.data,
+            "descricao": payload.descricao,
+            "transferencia_id": transferencia_id,
+        },
+    )
+    por_sentido = {row.sentido: row.id for row in res.fetchall()}
+
+    base = {
+        "tipo": "transferencia",
+        "descricao": payload.descricao,
+        "valor": payload.valor,
+        "categoria": None,
+        "data": payload.data,
+        "categoria_id": None,
+    }
+    return [
+        {**base, "id": por_sentido["saida"], "conta": payload.conta_origem, "conta_id": conta_origem_id},
+        {**base, "id": por_sentido["entrada"], "conta": payload.conta_destino, "conta_id": conta_destino_id},
+    ]
 
 
 @router.put("/{transacao_id}", response_model=TransacaoResponse)

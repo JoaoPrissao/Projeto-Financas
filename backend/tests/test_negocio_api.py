@@ -559,3 +559,113 @@ async def test_deletar_transacao_de_outro_tenant_retorna_404(
             await c.execute(text("SELECT count(*) FROM transacoes WHERE id = :id"), {"id": tid})
         ).scalar()
     assert ainda_existe == 1
+
+
+# ─── Transferência entre contas ────────────────
+async def test_criar_transferencia_sucesso(client, usuario, admin_engine):
+    origem = await _cria_conta(admin_engine, usuario["tenant_id"], "Corrente")
+    destino = await _cria_conta(admin_engine, usuario["tenant_id"], "Poupança")
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "Corrente", "conta_destino": "Poupança",
+            "valor": 200, "data": "2026-07-10", "descricao": "Reserva",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert len(body) == 2
+    por_conta = {item["conta"]: item for item in body}
+    assert por_conta["Corrente"]["tipo"] == "transferencia"
+    assert por_conta["Corrente"]["valor"] == 200.0
+    assert por_conta["Poupança"]["tipo"] == "transferencia"
+    assert por_conta["Corrente"]["categoria"] is None
+
+    async with admin_engine.begin() as c:
+        linhas = (
+            await c.execute(
+                text(
+                    "SELECT sentido, conta_id, transferencia_id FROM transacoes "
+                    "WHERE descricao = 'Reserva'"
+                )
+            )
+        ).fetchall()
+    assert len(linhas) == 2
+    sentidos = {l.sentido for l in linhas}
+    assert sentidos == {"entrada", "saida"}
+    transferencia_ids = {l.transferencia_id for l in linhas}
+    assert len(transferencia_ids) == 1  # mesmo transferencia_id nas 2 pernas
+    assert linhas[0].conta_id != linhas[1].conta_id
+
+
+async def test_criar_transferencia_conta_origem_igual_destino_retorna_422(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"], "Corrente")
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "Corrente", "conta_destino": "Corrente",
+            "valor": 50, "data": "2026-07-10", "descricao": "Invalida",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_transferencia_conta_origem_inexistente_retorna_404(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"], "Poupança")
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "Nao Existe", "conta_destino": "Poupança",
+            "valor": 50, "data": "2026-07-10", "descricao": "X",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_criar_transferencia_conta_destino_inexistente_retorna_404(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"], "Corrente")
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "Corrente", "conta_destino": "Nao Existe",
+            "valor": 50, "data": "2026-07-10", "descricao": "X",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_criar_transferencia_valor_invalido_retorna_422(
+    client, usuario, admin_engine
+):
+    await _cria_conta(admin_engine, usuario["tenant_id"], "Corrente")
+    await _cria_conta(admin_engine, usuario["tenant_id"], "Poupança")
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "Corrente", "conta_destino": "Poupança",
+            "valor": 0, "data": "2026-07-10", "descricao": "X",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_transferencia_sem_token_retorna_401(client):
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "A", "conta_destino": "B",
+            "valor": 10, "data": "2026-07-10", "descricao": "X",
+        },
+    )
+    assert resp.status_code == 401
