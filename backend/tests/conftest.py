@@ -17,7 +17,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 ADMIN_URL = os.getenv("DATABASE_URL_ADMIN", os.getenv("DATABASE_URL"))
 APP_PWD = os.getenv("APP_DB_PASSWORD", "financas_app_dev")
@@ -106,3 +106,37 @@ async def _limpa_dados(admin_engine):
         await c.execute(text("DELETE FROM categorias WHERE tenant_id IS NOT NULL"))
         await c.execute(text("DELETE FROM usuarios"))
         await c.execute(text("DELETE FROM tenants"))
+
+
+@pytest_asyncio.fixture
+async def client(app_engine):
+    """AsyncClient sobre o app FastAPI real, com o banco apontado para
+    `financas_test_db` no role restrito `financas_app` (RLS ativa).
+
+    Sobrescreve só a fonte de sessão (`get_db`) — a dependency de tenant e todo
+    o fluxo de auth rodam de verdade contra o banco de teste. O lifespan do app
+    não dispara com ASGITransport, então o engine global (produção) nunca conecta.
+    """
+    from httpx import ASGITransport, AsyncClient
+
+    from app.core.database import get_db
+    from app.main import app
+
+    test_sessionmaker = async_sessionmaker(app_engine, expire_on_commit=False)
+
+    async def _get_db_teste():
+        async with test_sessionmaker() as s:
+            try:
+                yield s
+                await s.commit()
+            except Exception:
+                await s.rollback()
+                raise
+
+    app.dependency_overrides[get_db] = _get_db_teste
+    transport = ASGITransport(app=app)
+    async with AsyncClient(
+        transport=transport, base_url="http://test"
+    ) as ac:
+        yield ac
+    app.dependency_overrides.clear()

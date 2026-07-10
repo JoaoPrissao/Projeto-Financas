@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1 import auth as auth_router
 from app.core.config import settings
 from app.core.database import verificar_conexao, fechar_engine
 
@@ -76,7 +77,7 @@ async def health_check():
     return {"status": "ok"}
 
 
-# ─── Routers (Fase 2/3) ──────────────────────
-# app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
-# app.include_router(transacoes_router, prefix="/api/v1/transacoes", tags=["transacoes"])
-# app.include_router(categorias_router, prefix="/api/v1/categorias", tags=["categorias"])
+# ─── Routers (Fase 3) ─────────────────────────
+app.include_router(
+    auth_router.router, prefix="/api/v1/auth", tags=["auth"]
+)
