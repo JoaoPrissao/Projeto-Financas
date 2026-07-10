@@ -1,11 +1,11 @@
-"""contas.py — GET /api/v1/contas (com saldo derivado)."""
+"""contas.py — GET/POST /api/v1/contas (com saldo derivado)."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db_com_tenant
-from app.schemas.financeiro import ContaResponse
+from app.schemas.financeiro import ContaCreate, ContaResponse
 
 router = APIRouter()
 
@@ -29,3 +29,47 @@ async def listar_contas(db: AsyncSession = Depends(get_db_com_tenant)):
         )
     )
     return res.fetchall()
+
+
+@router.post("", response_model=ContaResponse, status_code=status.HTTP_201_CREATED)
+async def criar_conta(
+    payload: ContaCreate,
+    db: AsyncSession = Depends(get_db_com_tenant),
+):
+    """Cria uma conta. Campos de cartão (`limite`, `dia_fechamento`,
+    `dia_vencimento`) já vêm validados pelo schema conforme `tipo`. Conta
+    nova não tem transações ainda, então `saldo == saldo_inicial`."""
+    row = (
+        await db.execute(
+            text(
+                "INSERT INTO contas "
+                "(tenant_id, nome, tipo, saldo_inicial, limite, "
+                " dia_fechamento, dia_vencimento) "
+                "VALUES ("
+                "  NULLIF(current_setting('app.current_tenant', true), '')::uuid, "
+                "  :nome, :tipo, :saldo_inicial, :limite, "
+                "  :dia_fechamento, :dia_vencimento"
+                ") "
+                "RETURNING id, ativo"
+            ),
+            {
+                "nome": payload.nome,
+                "tipo": payload.tipo,
+                "saldo_inicial": payload.saldo_inicial,
+                "limite": payload.limite,
+                "dia_fechamento": payload.dia_fechamento,
+                "dia_vencimento": payload.dia_vencimento,
+            },
+        )
+    ).fetchone()
+
+    return {
+        "id": row.id,
+        "nome": payload.nome,
+        "tipo": payload.tipo,
+        "saldo": payload.saldo_inicial,
+        "limite": payload.limite,
+        "dia_fechamento": payload.dia_fechamento,
+        "dia_vencimento": payload.dia_vencimento,
+        "ativo": row.ativo,
+    }

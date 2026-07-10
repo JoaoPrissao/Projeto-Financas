@@ -12,7 +12,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class CategoriaResponse(BaseModel):
@@ -38,6 +38,37 @@ class ContaResponse(BaseModel):
     dia_fechamento: int | None = None
     dia_vencimento: int | None = None
     ativo: bool
+
+
+class ContaCreate(BaseModel):
+    """Payload de POST /contas. Campos de cartão (`limite`, `dia_fechamento`,
+    `dia_vencimento`) são obrigatórios sse `tipo='cartao_credito'` e proibidos
+    nos demais tipos — mesma regra da CHECK `ck_contas_campos_cartao` do
+    banco, validada aqui pra devolver 422 legível em vez de estourar
+    IntegrityError (500) na constraint."""
+
+    nome: str = Field(min_length=1, max_length=120)
+    tipo: Literal["corrente", "poupanca", "carteira", "cartao_credito"]
+    saldo_inicial: float = 0
+    limite: float | None = None
+    dia_fechamento: int | None = Field(None, ge=1, le=28)
+    dia_vencimento: int | None = Field(None, ge=1, le=28)
+
+    @model_validator(mode="after")
+    def _valida_campos_de_cartao(self):
+        campos_cartao = (self.limite, self.dia_fechamento, self.dia_vencimento)
+        if self.tipo == "cartao_credito":
+            if any(c is None for c in campos_cartao):
+                raise ValueError(
+                    "limite, dia_fechamento e dia_vencimento são obrigatórios "
+                    "para tipo='cartao_credito'."
+                )
+        elif any(c is not None for c in campos_cartao):
+            raise ValueError(
+                "limite, dia_fechamento e dia_vencimento só são permitidos "
+                "para tipo='cartao_credito'."
+            )
+        return self
 
 
 class TransacaoResponse(BaseModel):

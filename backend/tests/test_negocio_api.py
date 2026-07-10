@@ -86,6 +86,94 @@ async def test_contas_isola_por_tenant(client, usuario, admin_engine):
     assert nomes == {"Corrente"}  # nunca "Conta Alheia"
 
 
+async def test_criar_conta_corrente_sucesso(client, usuario):
+    resp = await client.post(
+        "/api/v1/contas",
+        json={"nome": "Poupança Nova", "tipo": "poupanca", "saldo_inicial": 150},
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["nome"] == "Poupança Nova"
+    assert body["tipo"] == "poupanca"
+    assert body["saldo"] == 150.0  # sem transacoes ainda -> saldo == saldo_inicial
+    assert body["limite"] is None
+    assert body["ativo"] is True
+
+
+async def test_criar_conta_aparece_no_get(client, usuario):
+    await client.post(
+        "/api/v1/contas",
+        json={"nome": "Carteira", "tipo": "carteira"},
+        headers=usuario["headers"],
+    )
+    resp = await client.get("/api/v1/contas", headers=usuario["headers"])
+    nomes = {c["nome"] for c in resp.json()}
+    assert "Carteira" in nomes
+
+
+async def test_criar_conta_cartao_credito_sucesso(client, usuario):
+    resp = await client.post(
+        "/api/v1/contas",
+        json={
+            "nome": "Nubank",
+            "tipo": "cartao_credito",
+            "limite": 5000,
+            "dia_fechamento": 10,
+            "dia_vencimento": 17,
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["limite"] == 5000.0
+    assert body["dia_fechamento"] == 10
+    assert body["dia_vencimento"] == 17
+
+
+async def test_criar_conta_cartao_sem_campos_obrigatorios_retorna_422(
+    client, usuario
+):
+    resp = await client.post(
+        "/api/v1/contas",
+        json={"nome": "Nubank", "tipo": "cartao_credito"},
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_conta_corrente_com_campo_de_cartao_retorna_422(
+    client, usuario
+):
+    resp = await client.post(
+        "/api/v1/contas",
+        json={"nome": "Corrente", "tipo": "corrente", "limite": 1000},
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_conta_dia_fechamento_fora_do_intervalo_retorna_422(
+    client, usuario
+):
+    resp = await client.post(
+        "/api/v1/contas",
+        json={
+            "nome": "Nubank", "tipo": "cartao_credito", "limite": 1000,
+            "dia_fechamento": 30, "dia_vencimento": 10,
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_conta_sem_token_retorna_401(client):
+    resp = await client.post(
+        "/api/v1/contas", json={"nome": "X", "tipo": "corrente"}
+    )
+    assert resp.status_code == 401
+
+
 # ─── Transações ───────────────────────────────
 async def test_transacoes_lista_com_nomes(client, usuario, admin_engine):
     await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
