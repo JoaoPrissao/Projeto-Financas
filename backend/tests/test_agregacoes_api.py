@@ -221,6 +221,110 @@ async def test_orcamentos_isola_por_tenant(client, usuario, admin_engine):
     assert resp.json() == []
 
 
+# ─── POST /orcamentos ──────────────────────────
+async def test_criar_orcamento_sucesso(client, usuario):
+    hoje = date.today()
+    resp = await client.post(
+        "/api/v1/orcamentos",
+        json={
+            "categoria": "Alimentação", "ano": hoje.year, "mes": hoje.month,
+            "limite": 200,
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["categoria"] == "Alimentação"
+    assert body["nome"] == "Alimentação"
+    assert body["limite"] == 200.0
+    assert body["usado"] == 0.0
+    assert body["disponivel"] == 200.0
+    assert body["status"] == "ok"
+
+
+async def test_criar_orcamento_calcula_usado_existente(
+    client, usuario, admin_engine
+):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Transporte")
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 60,
+        _dia_seguro(0), "Onibus", categoria_id=cat_id,
+    )
+    hoje = date.today()
+    resp = await client.post(
+        "/api/v1/orcamentos",
+        json={
+            "categoria": "Transporte", "ano": hoje.year, "mes": hoje.month,
+            "limite": 100,
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["usado"] == 60.0
+    assert body["disponivel"] == 40.0
+    assert body["status"] == "ok"
+
+
+async def test_criar_orcamento_categoria_inexistente_retorna_404(client, usuario):
+    hoje = date.today()
+    resp = await client.post(
+        "/api/v1/orcamentos",
+        json={
+            "categoria": "Categoria Fantasma", "ano": hoje.year,
+            "mes": hoje.month, "limite": 100,
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_criar_orcamento_duplicado_retorna_409(client, usuario):
+    hoje = date.today()
+    payload = {
+        "categoria": "Lazer", "ano": hoje.year, "mes": hoje.month, "limite": 100,
+    }
+    primeira = await client.post(
+        "/api/v1/orcamentos", json=payload, headers=usuario["headers"]
+    )
+    assert primeira.status_code == 201, primeira.text
+    segunda = await client.post(
+        "/api/v1/orcamentos", json=payload, headers=usuario["headers"]
+    )
+    assert segunda.status_code == 409
+
+
+async def test_criar_orcamento_limite_invalido_retorna_422(client, usuario):
+    hoje = date.today()
+    resp = await client.post(
+        "/api/v1/orcamentos",
+        json={
+            "categoria": "Educação", "ano": hoje.year, "mes": hoje.month,
+            "limite": 0,
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_orcamento_mes_invalido_retorna_422(client, usuario):
+    resp = await client.post(
+        "/api/v1/orcamentos",
+        json={"categoria": "Educação", "ano": 2026, "mes": 13, "limite": 100},
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_criar_orcamento_sem_token_retorna_401(client):
+    resp = await client.post(
+        "/api/v1/orcamentos",
+        json={"categoria": "Educação", "ano": 2026, "mes": 7, "limite": 100},
+    )
+    assert resp.status_code == 401
+
+
 # ─── GET /relatorios ───────────────────────────
 async def test_relatorios_agrupa_por_categoria_e_tipo(client, usuario, admin_engine):
     conta = await _cria_conta(admin_engine, usuario["tenant_id"])

@@ -131,6 +131,17 @@ class OrcamentoResponse(BaseModel):
     status: Literal["ok", "alerta", "estourado"]
 
 
+class OrcamentoCreate(BaseModel):
+    """Payload de POST /orcamentos. `categoria` vem por NOME (mesmo padrão de
+    `conta`/`categoria` em transações), resolvida para `categoria_id` sob RLS.
+    Só aceita categoria `tipo='despesa'` — orçamento é teto de gasto."""
+
+    categoria: str = Field(min_length=1)
+    ano: int = Field(ge=2000, le=2100)
+    mes: int = Field(ge=1, le=12)
+    limite: float = Field(gt=0)
+
+
 class RelatorioCategoriaResponse(BaseModel):
     """GET /relatorios — total gasto/recebido por categoria num período
     (ano/mes, default mês corrente). Sempre exclui tipo='transferencia'.

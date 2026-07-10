@@ -1,13 +1,14 @@
-"""orcamentos.py — GET /api/v1/orcamentos (teto de gasto por categoria)."""
+"""orcamentos.py — GET/POST /api/v1/orcamentos (teto de gasto por categoria)."""
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db_com_tenant
-from app.schemas.financeiro import OrcamentoResponse
+from app.schemas.financeiro import OrcamentoCreate, OrcamentoResponse
 
 router = APIRouter()
 
@@ -18,6 +19,35 @@ def _status(percentual: float) -> str:
     if percentual >= 80:
         return "alerta"
     return "ok"
+
+
+def _monta_resposta(id_, categoria: str, limite: float, usado: float) -> dict:
+    percentual = (usado / limite * 100) if limite else 0.0
+    return {
+        "id": id_,
+        "nome": categoria,
+        "categoria": categoria,
+        "limite": limite,
+        "usado": usado,
+        "disponivel": limite - usado,
+        "percentual": percentual,
+        "status": _status(percentual),
+    }
+
+
+async def _soma_gasto(db: AsyncSession, categoria_id, ano: int, mes: int) -> float:
+    total = (
+        await db.execute(
+            text(
+                "SELECT COALESCE(SUM(valor), 0) FROM transacoes "
+                "WHERE categoria_id = :cat AND tipo = 'despesa' "
+                "  AND EXTRACT(YEAR FROM data) = :ano "
+                "  AND EXTRACT(MONTH FROM data) = :mes"
+            ),
+            {"cat": categoria_id, "ano": ano, "mes": mes},
+        )
+    ).scalar()
+    return float(total)
 
 
 @router.get("", response_model=list[OrcamentoResponse])
@@ -49,21 +79,58 @@ async def listar_orcamentos(
         ),
         {"ano": ano, "mes": mes},
     )
-    orcamentos = []
-    for row in res.fetchall():
-        limite = float(row.limite)
-        usado = float(row.usado)
-        percentual = (usado / limite * 100) if limite else 0.0
-        orcamentos.append(
-            {
-                "id": row.id,
-                "nome": row.categoria,
-                "categoria": row.categoria,
-                "limite": limite,
-                "usado": usado,
-                "disponivel": limite - usado,
-                "percentual": percentual,
-                "status": _status(percentual),
-            }
+    return [
+        _monta_resposta(row.id, row.categoria, float(row.limite), float(row.usado))
+        for row in res.fetchall()
+    ]
+
+
+@router.post("", response_model=OrcamentoResponse, status_code=status.HTTP_201_CREATED)
+async def criar_orcamento(
+    payload: OrcamentoCreate,
+    db: AsyncSession = Depends(get_db_com_tenant),
+):
+    """Cria um orçamento (teto de gasto) para uma categoria de despesa num
+    período. `categoria` vem por nome, resolvida sob RLS — mesmo padrão de
+    `POST /transacoes`. `usado` já reflete despesas existentes no período no
+    momento da criação (não começa sempre zerado)."""
+    categoria_id = (
+        await db.execute(
+            text(
+                "SELECT id FROM categorias WHERE nome = :nome AND tipo = 'despesa' "
+                "ORDER BY tenant_id NULLS LAST LIMIT 1"
+            ),
+            {"nome": payload.categoria},
         )
-    return orcamentos
+    ).scalar()
+    if categoria_id is None:
+        raise HTTPException(status_code=404, detail="Categoria não encontrada.")
+
+    try:
+        orcamento_id = (
+            await db.execute(
+                text(
+                    "INSERT INTO orcamentos "
+                    "(tenant_id, categoria_id, ano, mes, valor_limite) "
+                    "VALUES ("
+                    "  NULLIF(current_setting('app.current_tenant', true), '')::uuid, "
+                    "  :categoria_id, :ano, :mes, :limite"
+                    ") "
+                    "RETURNING id"
+                ),
+                {
+                    "categoria_id": categoria_id,
+                    "ano": payload.ano,
+                    "mes": payload.mes,
+                    "limite": payload.limite,
+                },
+            )
+        ).scalar()
+    except IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="Já existe um orçamento para essa categoria nesse período.",
+        )
+
+    usado = await _soma_gasto(db, categoria_id, payload.ano, payload.mes)
+    return _monta_resposta(orcamento_id, payload.categoria, payload.limite, usado)
