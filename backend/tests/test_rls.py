@@ -108,3 +108,31 @@ async def test_app_nao_cria_categoria_global(admin_engine, app_engine):
                     "VALUES (NULL, 'Global Falsa', 'despesa')"
                 )
             )
+
+
+async def test_tags_isola_por_tenant(admin_engine, app_engine):
+    a, b = await _seed_dois_tenants(admin_engine)
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text(
+                "INSERT INTO tags (tenant_id, nome) "
+                "VALUES (:a, 'viagem'), (:b, 'trabalho')"
+            ),
+            {"a": a, "b": b},
+        )
+    async with app_engine.connect() as c:
+        await c.execute(text(f"SET app.current_tenant = '{a}'"))
+        res = await c.execute(text("SELECT nome FROM tags"))
+        nomes = {r[0] for r in res}
+    assert nomes == {"viagem"}
+
+
+async def test_app_nao_escreve_tag_em_tenant_alheio(admin_engine, app_engine):
+    a, b = await _seed_dois_tenants(admin_engine)
+    with pytest.raises(ProgrammingError):
+        async with app_engine.begin() as c:
+            await c.execute(text(f"SET app.current_tenant = '{a}'"))
+            await c.execute(
+                text("INSERT INTO tags (tenant_id, nome) VALUES (:t, 'invasora')"),
+                {"t": b},
+            )

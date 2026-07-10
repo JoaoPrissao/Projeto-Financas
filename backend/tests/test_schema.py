@@ -11,6 +11,7 @@ async def test_todas_as_tabelas_existem(admin_engine):
     esperado = {
         "tenants", "usuarios", "contas", "categorias", "parcelamentos",
         "recorrencias", "faturas", "transacoes", "orcamentos",
+        "tags", "transacao_tags",
     }
     async with admin_engine.connect() as c:
         res = await c.execute(
@@ -55,6 +56,7 @@ async def test_downgrade_upgrade_roundtrip_preserva_schema(admin_engine):
     esperado = {
         "tenants", "usuarios", "contas", "categorias", "parcelamentos",
         "recorrencias", "faturas", "transacoes", "orcamentos",
+        "tags", "transacao_tags",
     }
     async with admin_engine.connect() as c:
         res = await c.execute(
