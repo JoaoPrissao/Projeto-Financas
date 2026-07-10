@@ -67,3 +67,47 @@ class TransacaoCreate(BaseModel):
     data: date
     conta: str = Field(min_length=1)
     categoria: str | None = None
+
+
+class ResumoFinanceiroResponse(BaseModel):
+    """GET /dashboard — resumo do mês corrente. Exclui sempre
+    tipo='transferencia' (senão infla os dois lados da soma)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    receitas: float
+    despesas: float
+    resultado: float
+    quantidade: int
+
+
+class OrcamentoResponse(BaseModel):
+    """GET /orcamentos. Não há campo `nome` próprio na tabela orcamentos —
+    `nome` e `categoria` carregam o mesmo valor (nome da categoria vinculada),
+    mantidos como dois campos para casar com o contrato pedido. `usado` é a
+    soma das despesas da categoria no período (ano/mes) do orçamento.
+    `status`: ok (<80%), alerta (80-100%), estourado (>100%)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    nome: str
+    categoria: str
+    limite: float
+    usado: float
+    disponivel: float
+    percentual: float
+    status: Literal["ok", "alerta", "estourado"]
+
+
+class RelatorioCategoriaResponse(BaseModel):
+    """GET /relatorios — total gasto/recebido por categoria num período
+    (ano/mes, default mês corrente). Sempre exclui tipo='transferencia'.
+    `categoria=None` agrupa transações sem categoria vinculada."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    categoria: str | None
+    tipo: Literal["despesa", "receita"]
+    total: float
+    quantidade: int
