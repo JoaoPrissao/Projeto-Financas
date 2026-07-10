@@ -140,3 +140,33 @@ async def client(app_engine):
     ) as ac:
         yield ac
     app.dependency_overrides.clear()
+
+
+@pytest_asyncio.fixture
+async def usuario(client):
+    """Cria um usuário via signup e devolve headers prontos + ids.
+
+    `tenant_id`/`user_id` permitem montar cenário para esse tenant via
+    `admin_engine` (que bypassa RLS) nos testes de endpoints de negócio.
+    """
+    import uuid as _uuid
+
+    from app.core.security import verificar_token
+
+    resp = await client.post(
+        "/api/v1/auth/signup",
+        json={
+            "email": "fixture@ex.com",
+            "senha": "senha-forte-123",
+            "nome": "Fixture",
+        },
+    )
+    assert resp.status_code == 201, resp.text
+    tokens = resp.json()
+    payload = verificar_token(tokens["access_token"])
+    return {
+        "headers": {"Authorization": f"Bearer {tokens['access_token']}"},
+        "user_id": _uuid.UUID(payload["sub"]),
+        "tenant_id": _uuid.UUID(payload["tenant_id"]),
+        "tokens": tokens,
+    }

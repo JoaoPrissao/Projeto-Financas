@@ -17,6 +17,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import auth as auth_router
+from app.api.v1 import categorias as categorias_router
+from app.api.v1 import contas as contas_router
+from app.api.v1 import transacoes as transacoes_router
 from app.core.config import settings
 from app.core.database import verificar_conexao, fechar_engine
 
@@ -80,4 +83,13 @@ async def health_check():
 # ─── Routers (Fase 3) ─────────────────────────
 app.include_router(
     auth_router.router, prefix="/api/v1/auth", tags=["auth"]
+)
+app.include_router(
+    categorias_router.router, prefix="/api/v1/categorias", tags=["categorias"]
+)
+app.include_router(
+    contas_router.router, prefix="/api/v1/contas", tags=["contas"]
+)
+app.include_router(
+    transacoes_router.router, prefix="/api/v1/transacoes", tags=["transacoes"]
 )
