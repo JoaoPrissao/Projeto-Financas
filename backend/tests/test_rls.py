@@ -1,8 +1,10 @@
-"""Testes de RLS: um tenant nunca enxerga dados de outro."""
+"""Testes de RLS: um tenant nunca enxerga (nem escreve) dados de outro."""
 
 import uuid
 
+import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
 
 
 async def _seed_dois_tenants(admin_engine):
@@ -48,3 +50,36 @@ async def test_sem_tenant_setado_nao_ve_nada(admin_engine, app_engine):
     async with app_engine.connect() as c:
         res = await c.execute(text("SELECT count(*) FROM contas"))
         assert res.scalar() == 0
+
+
+async def test_app_nao_escreve_em_tenant_alheio(admin_engine, app_engine):
+    """WITH CHECK da policy tenant_isolation: tenant A não insere linha com
+    tenant_id = B, mesmo B sendo um tenant real (FK satisfeita) — só a RLS
+    bloqueia."""
+    a, b = await _seed_dois_tenants(admin_engine)
+    with pytest.raises(ProgrammingError):
+        async with app_engine.begin() as c:
+            await c.execute(text(f"SET app.current_tenant = '{a}'"))
+            await c.execute(
+                text(
+                    "INSERT INTO contas (tenant_id, nome, tipo) "
+                    "VALUES (:t, 'Invasora', 'corrente')"
+                ),
+                {"t": b},
+            )
+
+
+async def test_app_nao_cria_categoria_global(admin_engine, app_engine):
+    """WITH CHECK da policy categorias_escrita: tenant_id = GUC é exigido, e
+    NULL nunca é igual ao GUC — tenant A não consegue criar categoria global
+    (tenant_id NULL), mesmo a coluna permitindo NULL a nível de CHECK/coluna."""
+    a, _ = await _seed_dois_tenants(admin_engine)
+    with pytest.raises(ProgrammingError):
+        async with app_engine.begin() as c:
+            await c.execute(text(f"SET app.current_tenant = '{a}'"))
+            await c.execute(
+                text(
+                    "INSERT INTO categorias (tenant_id, nome, tipo) "
+                    "VALUES (NULL, 'Global Falsa', 'despesa')"
+                )
+            )
