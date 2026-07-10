@@ -1,6 +1,7 @@
-"""transacoes.py — GET/POST /api/v1/transacoes."""
+"""transacoes.py — GET/POST/PUT/DELETE /api/v1/transacoes."""
 
 from datetime import date
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import text
@@ -12,6 +13,36 @@ from app.schemas.financeiro import TransacaoCreate, TransacaoResponse
 router = APIRouter()
 
 _SENTIDO_POR_TIPO = {"despesa": "saida", "receita": "entrada"}
+
+
+async def _resolve_conta(db: AsyncSession, nome: str) -> UUID:
+    conta_id = (
+        await db.execute(
+            text("SELECT id FROM contas WHERE nome = :nome"), {"nome": nome}
+        )
+    ).scalar()
+    if conta_id is None:
+        raise HTTPException(status_code=404, detail="Conta não encontrada.")
+    return conta_id
+
+
+async def _resolve_categoria(
+    db: AsyncSession, nome: str | None, tipo: str
+) -> UUID | None:
+    if nome is None:
+        return None
+    categoria_id = (
+        await db.execute(
+            text(
+                "SELECT id FROM categorias WHERE nome = :nome AND tipo = :tipo "
+                "ORDER BY tenant_id NULLS LAST LIMIT 1"
+            ),
+            {"nome": nome, "tipo": tipo},
+        )
+    ).scalar()
+    if categoria_id is None:
+        raise HTTPException(status_code=404, detail="Categoria não encontrada.")
+    return categoria_id
 
 
 @router.get("", response_model=list[TransacaoResponse])
@@ -66,28 +97,8 @@ async def criar_transacao(
     próprio tenant e categorias globais + do tenant, então um nome de outro
     tenant nunca é encontrado (404), nunca alcança o INSERT. `sentido` é
     sempre derivado de `tipo`, o cliente não escolhe."""
-    conta_id = (
-        await db.execute(
-            text("SELECT id FROM contas WHERE nome = :nome"),
-            {"nome": payload.conta},
-        )
-    ).scalar()
-    if conta_id is None:
-        raise HTTPException(status_code=404, detail="Conta não encontrada.")
-
-    categoria_id = None
-    if payload.categoria is not None:
-        categoria_id = (
-            await db.execute(
-                text(
-                    "SELECT id FROM categorias WHERE nome = :nome AND tipo = :tipo "
-                    "ORDER BY tenant_id NULLS LAST LIMIT 1"
-                ),
-                {"nome": payload.categoria, "tipo": payload.tipo},
-            )
-        ).scalar()
-        if categoria_id is None:
-            raise HTTPException(status_code=404, detail="Categoria não encontrada.")
+    conta_id = await _resolve_conta(db, payload.conta)
+    categoria_id = await _resolve_categoria(db, payload.categoria, payload.tipo)
 
     row = (
         await db.execute(
@@ -125,3 +136,72 @@ async def criar_transacao(
         "categoria_id": categoria_id,
         "conta_id": conta_id,
     }
+
+
+@router.put("/{transacao_id}", response_model=TransacaoResponse)
+async def atualizar_transacao(
+    transacao_id: UUID,
+    payload: TransacaoCreate,
+    db: AsyncSession = Depends(get_db_com_tenant),
+):
+    """Substitui uma transação existente. Mesma resolução de `conta`/`categoria`
+    por nome do POST. O RLS (`USING`) só enxerga linhas do próprio tenant — um
+    id de outro tenant não é encontrado pelo UPDATE, gerando 404 (nunca 403,
+    para não confirmar a existência do recurso alheio)."""
+    conta_id = await _resolve_conta(db, payload.conta)
+    categoria_id = await _resolve_categoria(db, payload.categoria, payload.tipo)
+
+    row = (
+        await db.execute(
+            text(
+                "UPDATE transacoes SET "
+                "  conta_id = :conta_id, categoria_id = :categoria_id, "
+                "  tipo = :tipo, sentido = :sentido, valor = :valor, "
+                "  data = :data, descricao = :descricao "
+                "WHERE id = :id "
+                "RETURNING id"
+            ),
+            {
+                "id": transacao_id,
+                "conta_id": conta_id,
+                "categoria_id": categoria_id,
+                "tipo": payload.tipo,
+                "sentido": _SENTIDO_POR_TIPO[payload.tipo],
+                "valor": payload.valor,
+                "data": payload.data,
+                "descricao": payload.descricao,
+            },
+        )
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Transação não encontrada.")
+
+    return {
+        "id": row.id,
+        "tipo": payload.tipo,
+        "descricao": payload.descricao,
+        "valor": payload.valor,
+        "categoria": payload.categoria,
+        "conta": payload.conta,
+        "data": payload.data,
+        "categoria_id": categoria_id,
+        "conta_id": conta_id,
+    }
+
+
+@router.delete("/{transacao_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def deletar_transacao(
+    transacao_id: UUID,
+    db: AsyncSession = Depends(get_db_com_tenant),
+):
+    """Remove uma transação. Mesma defesa do PUT: o RLS restringe o DELETE ao
+    próprio tenant, então um id de outro tenant vira 404, nunca um DELETE
+    silencioso de 0 linhas disfarçado de sucesso."""
+    row = (
+        await db.execute(
+            text("DELETE FROM transacoes WHERE id = :id RETURNING id"),
+            {"id": transacao_id},
+        )
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Transação não encontrada.")

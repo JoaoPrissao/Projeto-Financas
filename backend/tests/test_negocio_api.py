@@ -294,3 +294,180 @@ async def test_criar_transacao_nao_alcanca_conta_de_outro_tenant(
         headers=usuario["headers"],
     )
     assert resp.status_code == 404
+
+
+# ─── Atualização/remoção de transações (PUT/DELETE) ───
+async def _cria_transacao(admin_engine, tenant_id, conta_id, categoria_id=None, **kw):
+    from datetime import date as _date
+
+    dados = {
+        "tipo": "despesa",
+        "sentido": "saida",
+        "valor": 50,
+        "data": _date(2026, 7, 5),
+        "descricao": "Original",
+        **kw,
+    }
+    async with admin_engine.begin() as c:
+        tid = (
+            await c.execute(
+                text(
+                    "INSERT INTO transacoes "
+                    "(tenant_id, conta_id, categoria_id, tipo, sentido, valor, data, descricao) "
+                    "VALUES (:t, :c, :cat, :tipo, :sentido, :valor, :data, :desc) "
+                    "RETURNING id"
+                ),
+                {
+                    "t": tenant_id, "c": conta_id, "cat": categoria_id,
+                    "tipo": dados["tipo"], "sentido": dados["sentido"],
+                    "valor": dados["valor"], "data": dados["data"],
+                    "desc": dados["descricao"],
+                },
+            )
+        ).scalar()
+    return tid
+
+
+async def test_atualizar_transacao_sucesso(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    tid = await _cria_transacao(admin_engine, usuario["tenant_id"], conta)
+    resp = await client.put(
+        f"/api/v1/transacoes/{tid}",
+        json={
+            "tipo": "receita",
+            "descricao": "Editada",
+            "valor": 999.99,
+            "data": "2026-07-06",
+            "conta": "Corrente",
+            "categoria": "Salário",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["tipo"] == "receita"
+    assert body["descricao"] == "Editada"
+    assert body["valor"] == 999.99
+    assert body["categoria"] == "Salário"
+
+    async with admin_engine.begin() as c:
+        sentido = (
+            await c.execute(text("SELECT sentido FROM transacoes WHERE id = :id"), {"id": tid})
+        ).scalar()
+    assert sentido == "entrada"
+
+
+async def test_atualizar_transacao_remove_categoria(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    tid = await _cria_transacao(admin_engine, usuario["tenant_id"], conta)
+    async with admin_engine.begin() as c:
+        cat_id = (
+            await c.execute(
+                text("SELECT id FROM categorias WHERE nome = 'Alimentação' AND tipo = 'despesa'")
+            )
+        ).scalar()
+        await c.execute(
+            text("UPDATE transacoes SET categoria_id = :cat WHERE id = :id"),
+            {"cat": cat_id, "id": tid},
+        )
+    resp = await client.put(
+        f"/api/v1/transacoes/{tid}",
+        json={
+            "tipo": "despesa",
+            "descricao": "Sem categoria agora",
+            "valor": 10,
+            "data": "2026-07-06",
+            "conta": "Corrente",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["categoria"] is None
+
+
+async def test_atualizar_transacao_inexistente_retorna_404(client, usuario):
+    fake_id = uuid.uuid4()
+    resp = await client.put(
+        f"/api/v1/transacoes/{fake_id}",
+        json={
+            "tipo": "despesa", "descricao": "X", "valor": 10,
+            "data": "2026-07-06", "conta": "Corrente",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_atualizar_transacao_de_outro_tenant_retorna_404(
+    client, usuario, admin_engine
+):
+    outro = await _cria_tenant_avulso(admin_engine)
+    async with admin_engine.begin() as c:
+        conta_alheia = (
+            await c.execute(text("SELECT id FROM contas WHERE tenant_id = :t"), {"t": outro})
+        ).scalar()
+    tid = await _cria_transacao(admin_engine, outro, conta_alheia)
+    resp = await client.put(
+        f"/api/v1/transacoes/{tid}",
+        json={
+            "tipo": "despesa", "descricao": "Invasao", "valor": 10,
+            "data": "2026-07-06", "conta": "Conta Alheia",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 404
+
+
+async def test_atualizar_transacao_valor_invalido_retorna_422(
+    client, usuario, admin_engine
+):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    tid = await _cria_transacao(admin_engine, usuario["tenant_id"], conta)
+    resp = await client.put(
+        f"/api/v1/transacoes/{tid}",
+        json={
+            "tipo": "despesa", "descricao": "X", "valor": 0,
+            "data": "2026-07-06", "conta": "Corrente",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 422
+
+
+async def test_deletar_transacao_sucesso(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    tid = await _cria_transacao(admin_engine, usuario["tenant_id"], conta)
+    resp = await client.delete(f"/api/v1/transacoes/{tid}", headers=usuario["headers"])
+    assert resp.status_code == 204
+
+    async with admin_engine.begin() as c:
+        restante = (
+            await c.execute(text("SELECT count(*) FROM transacoes WHERE id = :id"), {"id": tid})
+        ).scalar()
+    assert restante == 0
+
+
+async def test_deletar_transacao_inexistente_retorna_404(client, usuario):
+    resp = await client.delete(
+        f"/api/v1/transacoes/{uuid.uuid4()}", headers=usuario["headers"]
+    )
+    assert resp.status_code == 404
+
+
+async def test_deletar_transacao_de_outro_tenant_retorna_404(
+    client, usuario, admin_engine
+):
+    outro = await _cria_tenant_avulso(admin_engine)
+    async with admin_engine.begin() as c:
+        conta_alheia = (
+            await c.execute(text("SELECT id FROM contas WHERE tenant_id = :t"), {"t": outro})
+        ).scalar()
+    tid = await _cria_transacao(admin_engine, outro, conta_alheia)
+    resp = await client.delete(f"/api/v1/transacoes/{tid}", headers=usuario["headers"])
+    assert resp.status_code == 404
+
+    async with admin_engine.begin() as c:
+        ainda_existe = (
+            await c.execute(text("SELECT count(*) FROM transacoes WHERE id = :id"), {"id": tid})
+        ).scalar()
+    assert ainda_existe == 1
