@@ -75,6 +75,28 @@ async def test_login_email_inexistente_retorna_401(client):
     assert resp.status_code == 401, resp.text
 
 
+async def test_login_email_inexistente_ainda_verifica_senha(client, monkeypatch):
+    """Anti-enumeração por timing: login com email inexistente também roda a
+    verificação de senha (contra um hash dummy). Sem isso, a ausência do custo
+    do bcrypt vazaria por tempo quais emails existem."""
+    from app.services import auth_service
+
+    chamadas = []
+    original = auth_service.verificar_senha
+
+    def _spy(senha, hash_):
+        chamadas.append(hash_)
+        return original(senha, hash_)
+
+    monkeypatch.setattr(auth_service, "verificar_senha", _spy)
+    resp = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "fantasma@ex.com", "senha": "qualquer-senha"},
+    )
+    assert resp.status_code == 401, resp.text
+    assert len(chamadas) == 1, "verificar_senha deve rodar mesmo sem usuário"
+
+
 async def test_me_retorna_dados_do_usuario(client):
     tokens = await _signup(client, email="me@ex.com", nome="Fulano")
     resp = await client.get(

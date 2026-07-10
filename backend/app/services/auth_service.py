@@ -23,6 +23,13 @@ from app.core.security import (
 )
 
 
+# Hash bcrypt descartável, computado uma vez no import. Usado quando o email não
+# existe, para que o login gaste SEMPRE o tempo de um bcrypt — sem isso, a
+# ausência do custo do hash vazaria por timing quais emails estão cadastrados
+# (enumeração de usuários).
+_SENHA_HASH_DUMMY = gerar_hash_senha("timing-attack-mitigation-dummy")
+
+
 def _normaliza_email(email: str) -> str:
     return email.strip().lower()
 
@@ -76,7 +83,10 @@ async def autenticar(db: AsyncSession, email: str, senha: str) -> dict:
         {"e": email},
     )
     row = res.fetchone()
-    if row is None or not verificar_senha(senha, row.senha_hash):
+    # Sempre roda o bcrypt (contra o hash real ou o dummy) para tempo constante.
+    hash_para_verificar = row.senha_hash if row is not None else _SENHA_HASH_DUMMY
+    senha_confere = verificar_senha(senha, hash_para_verificar)
+    if row is None or not senha_confere:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Credenciais inválidas.",
