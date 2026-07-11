@@ -1,4 +1,88 @@
-import type { Transacao } from "@/types/financeiro";
+import type { Categoria, Conta, Transacao, Usuario } from "@/types/financeiro";
+
+export const usuarioMock: Usuario = {
+  id: "u1",
+  email: "joao@email.com",
+  nome: "Joao",
+  papel: "dono",
+  tenant_id: "tenant-1",
+};
+
+export const categoriasMock: Categoria[] = [
+  {
+    id: "cat-renda",
+    nome: "Renda",
+    tipo: "receita",
+    cor: "#16a34a",
+    icone: "wallet",
+    global: true,
+  },
+  {
+    id: "cat-moradia",
+    nome: "Moradia",
+    tipo: "despesa",
+    cor: "#2563eb",
+    icone: "home",
+    global: true,
+  },
+  {
+    id: "cat-alimentacao",
+    nome: "Alimentacao",
+    tipo: "despesa",
+    cor: "#ea580c",
+    icone: "shopping-basket",
+    global: true,
+  },
+  {
+    id: "cat-mobilidade",
+    nome: "Mobilidade",
+    tipo: "despesa",
+    cor: "#7c3aed",
+    icone: "car",
+    global: true,
+  },
+  {
+    id: "cat-servicos",
+    nome: "Servicos",
+    tipo: "despesa",
+    cor: "#0891b2",
+    icone: "receipt",
+    global: true,
+  },
+];
+
+export const contasMock: Conta[] = [
+  {
+    id: "conta-corrente",
+    nome: "Conta corrente",
+    tipo: "corrente",
+    saldo: 3650,
+    limite: null,
+    dia_fechamento: null,
+    dia_vencimento: null,
+    ativo: true,
+  },
+  {
+    id: "conta-cartao-principal",
+    nome: "Cartao principal",
+    tipo: "cartao_credito",
+    saldo: -903.75,
+    limite: 6000,
+    dia_fechamento: 5,
+    dia_vencimento: 12,
+    ativo: true,
+  },
+  {
+    id: "conta-cartao-virtual",
+    nome: "Cartao virtual",
+    tipo: "cartao_credito",
+    saldo: -79.9,
+    limite: 1200,
+    dia_fechamento: 10,
+    dia_vencimento: 18,
+    ativo: true,
+  },
+];
 
 export const transacoesMock: Transacao[] = [
   {
@@ -9,6 +93,8 @@ export const transacoesMock: Transacao[] = [
     categoria: "Renda",
     conta: "Conta corrente",
     data: "2026-07-05",
+    categoria_id: "cat-renda",
+    conta_id: "conta-corrente",
   },
   {
     id: "t2",
@@ -18,6 +104,8 @@ export const transacoesMock: Transacao[] = [
     categoria: "Moradia",
     conta: "Conta corrente",
     data: "2026-07-06",
+    categoria_id: "cat-moradia",
+    conta_id: "conta-corrente",
   },
   {
     id: "t3",
@@ -27,6 +115,8 @@ export const transacoesMock: Transacao[] = [
     categoria: "Alimentacao",
     conta: "Cartao principal",
     data: "2026-07-07",
+    categoria_id: "cat-alimentacao",
+    conta_id: "conta-cartao-principal",
   },
   {
     id: "t4",
@@ -36,6 +126,8 @@ export const transacoesMock: Transacao[] = [
     categoria: "Mobilidade",
     conta: "Cartao principal",
     data: "2026-07-08",
+    categoria_id: "cat-mobilidade",
+    conta_id: "conta-cartao-principal",
   },
   {
     id: "t5",
@@ -45,5 +137,18 @@ export const transacoesMock: Transacao[] = [
     categoria: "Servicos",
     conta: "Cartao virtual",
     data: "2026-06-28",
+    categoria_id: "cat-servicos",
+    conta_id: "conta-cartao-virtual",
+  },
+  {
+    id: "t6",
+    tipo: "transferencia",
+    descricao: "Reserva de emergencia",
+    valor: 350,
+    categoria: null,
+    conta: "Conta corrente",
+    data: "2026-07-09",
+    categoria_id: null,
+    conta_id: "conta-corrente",
   },
 ];

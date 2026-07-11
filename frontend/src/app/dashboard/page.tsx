@@ -2,12 +2,13 @@ import Link from "next/link";
 import { CartaoKpi } from "@/components/financeiro/cartao-kpi";
 import { ListaTransacoes } from "@/components/financeiro/lista-transacoes";
 import { AppShell } from "@/components/layout/app-shell";
-import { transacoesMock } from "@/lib/dados-mock";
+import { fonteDados } from "@/lib/fontes-dados";
 import { calcularResumo, formatarMoeda } from "@/lib/formatacao";
 
-export default function DashboardPage() {
-  const resumo = calcularResumo(transacoesMock);
-  const ultimasTransacoes = transacoesMock.slice(0, 4);
+export default async function DashboardPage() {
+  const transacoes = await fonteDados.listarTransacoes({ limit: 200 });
+  const resumo = calcularResumo(transacoes);
+  const ultimasTransacoes = transacoes.slice(0, 4);
 
   return (
     <AppShell>
@@ -49,7 +50,7 @@ export default function DashboardPage() {
           <CartaoKpi
             titulo="Lancamentos"
             valor={String(resumo.quantidade)}
-            descricao="Transacoes mockadas"
+            descricao="Transacoes no mock"
             tom="neutro"
           />
         </section>

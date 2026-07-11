@@ -1,13 +1,27 @@
 "use client";
 
-export function FormularioTransacao() {
+import type { Categoria, Conta } from "@/types/financeiro";
+
+type FormularioTransacaoProps = {
+  categorias: Categoria[];
+  contas: Conta[];
+};
+
+export function FormularioTransacao({
+  categorias,
+  contas,
+}: FormularioTransacaoProps) {
   return (
     <form className="grid gap-4 rounded-lg border border-border bg-card p-5">
-      <label className="grid gap-2">
+      <label className="grid gap-2" htmlFor="tipo-transacao">
         <span className="text-sm font-medium">Tipo</span>
-        <select className="rounded-md border border-border bg-transparent px-3 py-2">
+        <select
+          id="tipo-transacao"
+          className="rounded-md border border-border bg-transparent px-3 py-2"
+        >
           <option value="despesa">Despesa</option>
           <option value="receita">Receita</option>
+          <option value="transferencia">Transferencia</option>
         </select>
       </label>
       <label className="grid gap-2">
@@ -41,19 +55,36 @@ export function FormularioTransacao() {
         </label>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-2">
+        <label className="grid gap-2" htmlFor="categoria-transacao">
           <span className="text-sm font-medium">Categoria</span>
-          <input
+          <select
+            id="categoria-transacao"
             className="rounded-md border border-border bg-transparent px-3 py-2"
-            placeholder="Alimentacao"
-          />
+            defaultValue=""
+          >
+            <option value="">Selecione uma categoria</option>
+            {categorias.map((categoria) => (
+              <option key={categoria.id} value={categoria.id}>
+                {categoria.nome}
+              </option>
+            ))}
+          </select>
         </label>
-        <label className="grid gap-2">
+        <label className="grid gap-2" htmlFor="conta-transacao">
           <span className="text-sm font-medium">Conta</span>
-          <input
+          <select
+            id="conta-transacao"
             className="rounded-md border border-border bg-transparent px-3 py-2"
-            placeholder="Cartao principal"
-          />
+            defaultValue=""
+            required
+          >
+            <option value="">Selecione uma conta</option>
+            {contas.map((conta) => (
+              <option key={conta.id} value={conta.id}>
+                {conta.nome}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       <button
