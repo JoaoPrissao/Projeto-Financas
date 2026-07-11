@@ -1,3 +1,4 @@
+import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 import { calcularResumo } from "@/lib/formatacao";
 import {
@@ -15,10 +16,9 @@ import {
   type OrcamentoDetalhadoMock,
 } from "@/lib/orcamentos-mock";
 import type { ResumoFinanceiro, Transacao } from "@/types/financeiro";
-import { obterFonteDados, type FonteDados } from "./config";
 
 type OpcoesFonte = {
-  fonte?: FonteDados;
+  accessToken?: string;
 };
 
 export type DadosDashboard = {
@@ -47,25 +47,17 @@ export type DadosOrcamentos = {
   percentualTotal: number;
 };
 
-function resolverFonte(opcoes?: OpcoesFonte): FonteDados {
-  return opcoes?.fonte ?? obterFonteDados();
-}
-
-function garantirMock(opcoes?: OpcoesFonte): void {
-  if (resolverFonte(opcoes) === "api") {
-    throw new Error(
-      "Contrato de API financeira ainda nao publicado. Use FINANCAS_DATA_SOURCE=mock.",
-    );
-  }
-}
-
 function arredondarCentavos(valor: number): number {
   return Math.round(valor * 100) / 100;
 }
 
+async function resolverAccessToken(opcoes?: OpcoesFonte): Promise<string | undefined> {
+  return opcoes?.accessToken ?? (await obterSessaoAtual())?.access_token;
+}
+
 export async function listarTransacoes(opcoes?: OpcoesFonte): Promise<Transacao[]> {
-  garantirMock(opcoes);
-  return fonteDados.listarTransacoes({ limit: 200 });
+  const accessToken = await resolverAccessToken(opcoes);
+  return fonteDados.listarTransacoes({ limit: 200 }, accessToken);
 }
 
 export async function obterDadosDashboard(
@@ -81,11 +73,7 @@ export async function obterDadosDashboard(
   };
 }
 
-export async function obterDadosRelatorios(
-  opcoes?: OpcoesFonte,
-): Promise<DadosRelatorios> {
-  garantirMock(opcoes);
-
+export async function obterDadosRelatorios(): Promise<DadosRelatorios> {
   const totalDespesas = gastosPorCategoriaMock.reduce(
     (total, item) => total + item.valor,
     0,
@@ -108,11 +96,7 @@ export async function obterDadosRelatorios(
   };
 }
 
-export async function obterDadosOrcamentos(
-  opcoes?: OpcoesFonte,
-): Promise<DadosOrcamentos> {
-  garantirMock(opcoes);
-
+export async function obterDadosOrcamentos(): Promise<DadosOrcamentos> {
   const limiteTotal = orcamentosDetalhadosMock.reduce(
     (total, orcamento) => total + orcamento.limite,
     0,
