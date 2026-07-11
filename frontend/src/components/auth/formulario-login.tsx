@@ -5,23 +5,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { fonteDados as fonteDadosPadrao } from "@/lib/fontes-dados";
-import type { FonteDados } from "@/lib/fontes-dados";
 
 type FormularioLoginProps = {
-  fonteDados?: FonteDados;
   onLoginSucesso?: () => void;
 };
 
-function salvarSessaoLocal(sessao: Awaited<ReturnType<FonteDados["login"]>>) {
-  window.localStorage.setItem("financas.tokens", JSON.stringify(sessao.tokens));
-  window.localStorage.setItem("financas.usuario", JSON.stringify(sessao.usuario));
-}
-
-export function FormularioLogin({
-  fonteDados = fonteDadosPadrao,
-  onLoginSucesso,
-}: FormularioLoginProps) {
+export function FormularioLogin({ onLoginSucesso }: FormularioLoginProps) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -38,16 +27,25 @@ export function FormularioLogin({
 
     setCarregando(true);
     try {
-      const sessao = await fonteDados.login({ email, senha });
-      salvarSessaoLocal(sessao);
+      const resposta = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, senha }),
+      });
+
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => ({}));
+        setErro(dados.erro ?? "Nao foi possivel entrar.");
+        return;
+      }
 
       if (onLoginSucesso) {
         onLoginSucesso();
       } else {
         window.location.assign("/dashboard");
       }
-    } catch (error) {
-      setErro(error instanceof Error ? error.message : "Nao foi possivel entrar.");
+    } catch {
+      setErro("Nao foi possivel entrar.");
     } finally {
       setCarregando(false);
     }

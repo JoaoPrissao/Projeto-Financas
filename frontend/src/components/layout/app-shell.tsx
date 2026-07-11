@@ -7,6 +7,7 @@ import {
   ReceiptText,
   WalletCards,
 } from "lucide-react";
+import { BotaoSair } from "@/components/auth/botao-sair";
 
 const itensNavegacao = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, id: "dashboard" },
@@ -87,6 +88,9 @@ export function AppShell({
           <p className="mt-2 text-sm leading-5 text-muted-foreground">
             Dados locais ate as rotas reais de auth e transacoes ficarem prontas.
           </p>
+        </div>
+        <div className="mt-3">
+          <BotaoSair />
         </div>
       </aside>
 
