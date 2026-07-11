@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { middleware } from "./src/middleware";
+import { middleware } from "./middleware";
 import { NOME_COOKIE_SESSAO } from "@/lib/auth/sessao";
 
 function requisicao(caminho: string, comSessao: boolean) {
