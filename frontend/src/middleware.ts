@@ -1,7 +1,76 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { NOME_COOKIE_SESSAO } from "@/lib/auth/sessao";
+import { fonteDadosApi } from "@/lib/fontes-dados/api";
+import {
+  NOME_COOKIE_SESSAO,
+  opcoesCookieSessao,
+  type ConteudoSessao,
+} from "@/lib/auth/sessao";
+import { precisaRenovar, verificarToken } from "@/lib/auth/jwt";
 
-export function middleware(request: NextRequest) {
+const BUFFER_EXPIRACAO_SEGUNDOS = 60;
+
+type ResultadoSessao =
+  | { valido: true; cookieRenovado: string | null }
+  | { valido: false };
+
+function ehModoApi(): boolean {
+  return process.env.NEXT_PUBLIC_FONTE_DADOS === "api";
+}
+
+function limparCookieSessao(resposta: NextResponse): NextResponse {
+  resposta.cookies.set(NOME_COOKIE_SESSAO, "", {
+    ...opcoesCookieSessao(),
+    maxAge: 0,
+  });
+  return resposta;
+}
+
+function aplicarCookieRenovado(
+  resposta: NextResponse,
+  cookieRenovado: string | null,
+): NextResponse {
+  if (cookieRenovado) {
+    resposta.cookies.set(NOME_COOKIE_SESSAO, cookieRenovado, opcoesCookieSessao());
+  }
+  return resposta;
+}
+
+async function avaliarSessao(conteudo: ConteudoSessao): Promise<ResultadoSessao> {
+  const payloadAcesso = await verificarToken(conteudo.access_token, "access");
+  if (payloadAcesso && !precisaRenovar(payloadAcesso, BUFFER_EXPIRACAO_SEGUNDOS)) {
+    return { valido: true, cookieRenovado: null };
+  }
+
+  const payloadRefresh = await verificarToken(conteudo.refresh_token, "refresh");
+  if (!payloadRefresh) {
+    return { valido: false };
+  }
+
+  try {
+    const novosTokens = await fonteDadosApi.refresh(conteudo.refresh_token);
+    const novoConteudo: ConteudoSessao = {
+      access_token: novosTokens.access_token,
+      refresh_token: novosTokens.refresh_token,
+    };
+    return { valido: true, cookieRenovado: JSON.stringify(novoConteudo) };
+  } catch {
+    return { valido: false };
+  }
+}
+
+function lerConteudoSessao(request: NextRequest): ConteudoSessao | null {
+  const bruto = request.cookies.get(NOME_COOKIE_SESSAO)?.value;
+  if (!bruto) {
+    return null;
+  }
+  try {
+    return JSON.parse(bruto) as ConteudoSessao;
+  } catch {
+    return null;
+  }
+}
+
+async function middlewareModoMock(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const temSessao = Boolean(request.cookies.get(NOME_COOKIE_SESSAO));
 
@@ -17,6 +86,34 @@ export function middleware(request: NextRequest) {
   }
 
   return NextResponse.next();
+}
+
+async function middlewareModoApi(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  const conteudo = lerConteudoSessao(request);
+  const resultado = conteudo
+    ? await avaliarSessao(conteudo)
+    : ({ valido: false } as const);
+
+  if (pathname === "/login") {
+    if (resultado.valido) {
+      return aplicarCookieRenovado(
+        NextResponse.redirect(new URL("/dashboard", request.url)),
+        resultado.cookieRenovado,
+      );
+    }
+    return conteudo ? limparCookieSessao(NextResponse.next()) : NextResponse.next();
+  }
+
+  if (!resultado.valido) {
+    return limparCookieSessao(NextResponse.redirect(new URL("/login", request.url)));
+  }
+
+  return aplicarCookieRenovado(NextResponse.next(), resultado.cookieRenovado);
+}
+
+export async function middleware(request: NextRequest) {
+  return ehModoApi() ? middlewareModoApi(request) : middlewareModoMock(request);
 }
 
 export const config = {
