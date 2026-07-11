@@ -199,3 +199,14 @@ class TagCreate(BaseModel):
     @classmethod
     def _valida_nome(cls, v: str) -> str:
         return _normaliza_nome_tag(v)
+
+
+class TagUpdate(BaseModel):
+    """Payload de PUT /tags/{id}. Mesma normalização de TagCreate."""
+
+    nome: str = Field(min_length=1, max_length=40)
+
+    @field_validator("nome")
+    @classmethod
+    def _valida_nome(cls, v: str) -> str:
+        return _normaliza_nome_tag(v)
