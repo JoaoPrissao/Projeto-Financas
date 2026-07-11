@@ -772,3 +772,86 @@ async def test_criar_transferencia_aplica_tags_nas_duas_pernas(
     body = resp.json()
     assert body[0]["tags"] == ["reserva"]
     assert body[1]["tags"] == ["reserva"]
+
+
+async def test_transacoes_lista_retorna_tags(client, usuario, admin_engine):
+    conta_id = await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    async with admin_engine.begin() as c:
+        transacao_id = (
+            await c.execute(
+                text("SELECT id FROM transacoes WHERE conta_id = :c LIMIT 1"),
+                {"c": conta_id},
+            )
+        ).scalar()
+        tag_id = (
+            await c.execute(
+                text(
+                    "INSERT INTO tags (tenant_id, nome) VALUES (:t, 'viagem') "
+                    "RETURNING id"
+                ),
+                {"t": usuario["tenant_id"]},
+            )
+        ).scalar()
+        await c.execute(
+            text(
+                "INSERT INTO transacao_tags (transacao_id, tag_id, tenant_id) "
+                "VALUES (:tr, :tg, :t)"
+            ),
+            {"tr": transacao_id, "tg": tag_id, "t": usuario["tenant_id"]},
+        )
+    resp = await client.get("/api/v1/transacoes", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    item = next(t for t in resp.json() if t["id"] == str(transacao_id))
+    assert item["tags"] == ["viagem"]
+
+
+async def test_transacoes_sem_tags_retorna_lista_vazia(client, usuario, admin_engine):
+    await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    resp = await client.get("/api/v1/transacoes", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    assert all(t["tags"] == [] for t in resp.json())
+
+
+async def test_deletar_transacao_remove_vinculos_de_tag(client, usuario, admin_engine):
+    conta_id = await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    async with admin_engine.begin() as c:
+        transacao_id = (
+            await c.execute(
+                text("SELECT id FROM transacoes WHERE conta_id = :c LIMIT 1"),
+                {"c": conta_id},
+            )
+        ).scalar()
+        tag_id = (
+            await c.execute(
+                text(
+                    "INSERT INTO tags (tenant_id, nome) VALUES (:t, 'viagem') "
+                    "RETURNING id"
+                ),
+                {"t": usuario["tenant_id"]},
+            )
+        ).scalar()
+        await c.execute(
+            text(
+                "INSERT INTO transacao_tags (transacao_id, tag_id, tenant_id) "
+                "VALUES (:tr, :tg, :t)"
+            ),
+            {"tr": transacao_id, "tg": tag_id, "t": usuario["tenant_id"]},
+        )
+    resp = await client.delete(
+        f"/api/v1/transacoes/{transacao_id}", headers=usuario["headers"]
+    )
+    assert resp.status_code == 204
+    async with admin_engine.connect() as c:
+        vinculo = (
+            await c.execute(
+                text("SELECT count(*) FROM transacao_tags WHERE tag_id = :tg"),
+                {"tg": tag_id},
+            )
+        ).scalar()
+        tag_existe = (
+            await c.execute(
+                text("SELECT count(*) FROM tags WHERE id = :id"), {"id": tag_id}
+            )
+        ).scalar()
+    assert vinculo == 0
+    assert tag_existe == 1  # apagar a transação não apaga a tag
