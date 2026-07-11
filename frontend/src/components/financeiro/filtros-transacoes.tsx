@@ -41,11 +41,11 @@ export function ControlesFiltrosTransacoes({
   onChange,
 }: FiltrosTransacoesProps) {
   return (
-    <div className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-[1fr_180px_150px_150px]">
+    <div className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[1fr_190px_150px_150px]">
       <input
         value={filtros.termo}
         onChange={(evento) => onChange({ ...filtros, termo: evento.target.value })}
-        className="rounded-md border border-border bg-transparent px-3 py-2"
+        className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
         placeholder="Buscar por descricao"
       />
       <select
@@ -53,7 +53,7 @@ export function ControlesFiltrosTransacoes({
         onChange={(evento) =>
           onChange({ ...filtros, tipo: evento.target.value as TipoFiltro })
         }
-        className="rounded-md border border-border bg-transparent px-3 py-2"
+        className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
       >
         <option value="todos">Todos os tipos</option>
         <option value="receita">Receitas</option>
@@ -66,7 +66,7 @@ export function ControlesFiltrosTransacoes({
         onChange={(evento) =>
           onChange({ ...filtros, data_inicio: evento.target.value })
         }
-        className="rounded-md border border-border bg-transparent px-3 py-2"
+        className="rounded-lg border px-3 py-2.5 font-mono outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
         aria-label="Data inicial"
       />
       <input
@@ -75,7 +75,7 @@ export function ControlesFiltrosTransacoes({
         onChange={(evento) =>
           onChange({ ...filtros, data_fim: evento.target.value })
         }
-        className="rounded-md border border-border bg-transparent px-3 py-2"
+        className="rounded-lg border px-3 py-2.5 font-mono outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
         aria-label="Data final"
       />
     </div>

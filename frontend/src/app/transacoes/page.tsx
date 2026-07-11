@@ -1,20 +1,22 @@
-import { HistoricoTransacoes } from "@/components/financeiro/historico-transacoes";
 import { AppShell } from "@/components/layout/app-shell";
 import { fonteDados } from "@/lib/fontes-dados";
+import { TransacoesClient } from "./transacoes-client";
 
 export default async function TransacoesPage() {
   const transacoes = await fonteDados.listarTransacoes({ limit: 200 });
 
   return (
-    <AppShell>
+    <AppShell ativo="transacoes">
       <div className="space-y-6">
         <section>
-          <p className="text-sm text-muted-foreground">Lancamentos</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-normal">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
+            Lancamentos
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             Historico de transacoes
           </h1>
         </section>
-        <HistoricoTransacoes transacoesIniciais={transacoes} />
+        <TransacoesClient transacoes={transacoes} />
       </div>
     </AppShell>
   );

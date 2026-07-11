@@ -1,35 +1,137 @@
 import Link from "next/link";
-import { BarChart3, PlusCircle, ReceiptText } from "lucide-react";
+import {
+  BarChart3,
+  Landmark,
+  PieChart,
+  PlusCircle,
+  ReceiptText,
+  WalletCards,
+} from "lucide-react";
 
 const itensNavegacao = [
-  { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
-  { href: "/transacoes", label: "Historico", icon: ReceiptText },
-  { href: "/transacoes/nova", label: "Nova transacao", icon: PlusCircle },
+  { href: "/dashboard", label: "Dashboard", icon: BarChart3, id: "dashboard" },
+  { href: "/transacoes", label: "Transacoes", icon: ReceiptText, id: "transacoes" },
+  { href: "/relatorios", label: "Relatorios", icon: PieChart, id: "relatorios" },
+  {
+    href: "/transacoes/nova",
+    label: "Nova transacao",
+    icon: PlusCircle,
+    id: "nova-transacao",
+  },
+  { href: "/orcamentos", label: "Orcamentos", icon: WalletCards, id: "orcamentos" },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+type RotaAtiva =
+  | "dashboard"
+  | "transacoes"
+  | "relatorios"
+  | "nova-transacao"
+  | "orcamentos";
+
+export function AppShell({
+  children,
+  ativo,
+}: {
+  children: React.ReactNode;
+  ativo: RotaAtiva;
+}) {
+  const itensMobile = [
+    ...itensNavegacao.filter((item) => item.id === ativo),
+    ...itensNavegacao.filter((item) => item.id !== ativo),
+  ];
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <Link href="/dashboard" className="font-semibold tracking-normal">
-            Projeto Financas
-          </Link>
-          <nav className="flex flex-wrap gap-2">
-            {itensNavegacao.map((item) => (
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-sidebar-border bg-sidebar px-3 py-4 lg:flex lg:flex-col">
+        <Link
+          href="/dashboard"
+          className="mb-6 flex items-center gap-3 rounded-lg px-3 py-2"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-sidebar-border bg-card text-primary">
+            <Landmark className="h-4 w-4" />
+          </span>
+          <span className="text-lg font-semibold tracking-tight">
+            Projeto Financas<span className="text-primary">.</span>
+          </span>
+        </Link>
+
+        <nav className="space-y-1">
+          <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+            Operacao
+          </p>
+          {itensNavegacao.map((item) => {
+            const Icone = item.icon;
+            const estaAtivo = item.id === ativo;
+            return (
               <Link
-                key={item.href}
+                key={item.id}
                 href={item.href}
-                className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                aria-current={estaAtivo ? "page" : undefined}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                  estaAtivo
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-[inset_3px_0_0_var(--primary)]"
+                    : "text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+                }`}
               >
-                <item.icon className="h-4 w-4" />
+                <Icone className="h-4 w-4" />
                 {item.label}
               </Link>
-            ))}
-          </nav>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+            Ambiente mockado
+          </p>
+          <p className="mt-2 text-sm leading-5 text-muted-foreground">
+            Dados locais ate as rotas reais de auth e transacoes ficarem prontas.
+          </p>
         </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-4 lg:px-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <Link href="/dashboard" className="font-semibold tracking-tight lg:hidden">
+              Projeto Financas<span className="text-primary">.</span>
+            </Link>
+            <nav className="scrollbar-none flex gap-2 overflow-x-auto pb-1 lg:hidden">
+              {itensMobile.map((item) => {
+                const Icone = item.icon;
+                const estaAtivo = item.id === ativo;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                      estaAtivo
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <Icone className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="hidden items-center gap-3 sm:ml-auto lg:flex">
+              <span className="rounded-md border border-border px-2 py-1 font-mono text-xs text-muted-foreground">
+                mock
+              </span>
+              <Link
+                href="/transacoes/nova"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Nova transacao
+              </Link>
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+      </div>
     </div>
   );
 }

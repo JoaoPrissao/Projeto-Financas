@@ -1,16 +1,17 @@
+import { EstadoTela } from "@/components/ui/estado-tela";
 import { formatarData, formatarMoeda } from "@/lib/formatacao";
 import type { Transacao } from "@/types/financeiro";
 
 function obterClasseValor(transacao: Transacao): string {
   if (transacao.tipo === "receita") {
-    return "text-emerald-700";
+    return "font-mono font-semibold text-[#63B584]";
   }
 
   if (transacao.tipo === "despesa") {
-    return "text-red-700";
+    return "font-mono font-semibold text-[#DE7160]";
   }
 
-  return "text-foreground";
+  return "font-mono font-semibold text-foreground";
 }
 
 function obterSinalValor(transacao: Transacao): string {
@@ -25,25 +26,38 @@ function obterSinalValor(transacao: Transacao): string {
   return "";
 }
 
-export function ListaTransacoes({ transacoes }: { transacoes: Transacao[] }) {
+type ListaTransacoesProps = {
+  transacoes: Transacao[];
+  vazio?: {
+    titulo: string;
+    descricao: string;
+  };
+};
+
+export function ListaTransacoes({ transacoes, vazio }: ListaTransacoesProps) {
   if (transacoes.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
-        Nenhuma transacao encontrada.
-      </div>
+      <EstadoTela
+        titulo={vazio?.titulo ?? "Nenhuma transacao encontrada"}
+        descricao={
+          vazio?.descricao ??
+          "Quando houver lancamentos no periodo, eles aparecem aqui."
+        }
+        acao={{ href: "/transacoes/nova", label: "Nova transacao" }}
+      />
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
       <div className="divide-y divide-border">
         {transacoes.map((transacao) => (
           <div
             key={transacao.id}
-            className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
+            className="grid gap-3 px-5 py-4 transition-colors hover:bg-secondary/60 sm:grid-cols-[1fr_auto] sm:items-center"
           >
             <div>
-              <p className="font-medium">{transacao.descricao}</p>
+              <p className="font-semibold">{transacao.descricao}</p>
               <p className="text-sm text-muted-foreground">
                 {transacao.categoria ?? "Sem categoria"} - {transacao.conta} -{" "}
                 {formatarData(transacao.data)}

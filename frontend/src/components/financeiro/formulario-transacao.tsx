@@ -12,12 +12,12 @@ export function FormularioTransacao({
   contas,
 }: FormularioTransacaoProps) {
   return (
-    <form className="grid gap-4 rounded-lg border border-border bg-card p-5">
+    <form className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
       <label className="grid gap-2" htmlFor="tipo-transacao">
-        <span className="text-sm font-medium">Tipo</span>
+        <span className="text-sm font-semibold">Tipo</span>
         <select
           id="tipo-transacao"
-          className="rounded-md border border-border bg-transparent px-3 py-2"
+          className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
         >
           <option value="despesa">Despesa</option>
           <option value="receita">Receita</option>
@@ -25,30 +25,30 @@ export function FormularioTransacao({
         </select>
       </label>
       <label className="grid gap-2">
-        <span className="text-sm font-medium">Descricao</span>
+        <span className="text-sm font-semibold">Descricao</span>
         <input
-          className="rounded-md border border-border bg-transparent px-3 py-2"
+          className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
           placeholder="Ex: Mercado"
           required
         />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-2">
-          <span className="text-sm font-medium">Valor</span>
+          <span className="text-sm font-semibold">Valor</span>
           <input
             type="number"
             min="0"
             step="0.01"
-            className="rounded-md border border-border bg-transparent px-3 py-2"
+            className="rounded-lg border px-3 py-2.5 font-mono outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
             placeholder="0,00"
             required
           />
         </label>
         <label className="grid gap-2">
-          <span className="text-sm font-medium">Data</span>
+          <span className="text-sm font-semibold">Data</span>
           <input
             type="date"
-            className="rounded-md border border-border bg-transparent px-3 py-2"
+            className="rounded-lg border px-3 py-2.5 font-mono outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
             defaultValue="2026-07-09"
             required
           />
@@ -56,10 +56,10 @@ export function FormularioTransacao({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-2" htmlFor="categoria-transacao">
-          <span className="text-sm font-medium">Categoria</span>
+          <span className="text-sm font-semibold">Categoria</span>
           <select
             id="categoria-transacao"
-            className="rounded-md border border-border bg-transparent px-3 py-2"
+            className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
             defaultValue=""
           >
             <option value="">Selecione uma categoria</option>
@@ -71,10 +71,10 @@ export function FormularioTransacao({
           </select>
         </label>
         <label className="grid gap-2" htmlFor="conta-transacao">
-          <span className="text-sm font-medium">Conta</span>
+          <span className="text-sm font-semibold">Conta</span>
           <select
             id="conta-transacao"
-            className="rounded-md border border-border bg-transparent px-3 py-2"
+            className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
             defaultValue=""
             required
           >
@@ -89,7 +89,7 @@ export function FormularioTransacao({
       </div>
       <button
         type="submit"
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        className="rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
       >
         Registrar transacao
       </button>

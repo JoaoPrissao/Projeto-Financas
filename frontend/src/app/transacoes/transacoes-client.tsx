@@ -9,13 +9,11 @@ import {
 import { ListaTransacoes } from "@/components/financeiro/lista-transacoes";
 import type { Transacao } from "@/types/financeiro";
 
-type HistoricoTransacoesProps = {
-  transacoesIniciais: Transacao[];
+type TransacoesClientProps = {
+  transacoes: Transacao[];
 };
 
-export function HistoricoTransacoes({
-  transacoesIniciais,
-}: HistoricoTransacoesProps) {
+export function TransacoesClient({ transacoes }: TransacoesClientProps) {
   const [filtros, setFiltros] = useState<FiltrosTransacoes>({
     termo: "",
     tipo: "todos",
@@ -24,14 +22,20 @@ export function HistoricoTransacoes({
   });
 
   const transacoesFiltradas = useMemo(
-    () => filtrarTransacoes(transacoesIniciais, filtros),
-    [filtros, transacoesIniciais],
+    () => filtrarTransacoes(transacoes, filtros),
+    [filtros, transacoes],
   );
 
   return (
     <>
       <ControlesFiltrosTransacoes filtros={filtros} onChange={setFiltros} />
-      <ListaTransacoes transacoes={transacoesFiltradas} />
+      <ListaTransacoes
+        transacoes={transacoesFiltradas}
+        vazio={{
+          titulo: "Nenhum resultado encontrado",
+          descricao: "Ajuste busca ou tipo para ampliar o historico exibido.",
+        }}
+      />
     </>
   );
 }
