@@ -49,6 +49,47 @@ async def _resolve_categoria(
     return categoria_id
 
 
+async def _resolve_tags(db: AsyncSession, nomes: list[str]) -> list[UUID]:
+    """Get-or-create por nome (já normalizado lowercase pelo schema): tag
+    existente do tenant é reaproveitada; nome novo cria a tag na hora. Nunca
+    levanta 404 — diferente de conta/categoria, tag não precisa existir
+    antes."""
+    tag_ids = []
+    for nome in nomes:
+        tag_id = (
+            await db.execute(
+                text(
+                    "INSERT INTO tags (tenant_id, nome) "
+                    "VALUES ("
+                    "  NULLIF(current_setting('app.current_tenant', true), '')::uuid, "
+                    "  :nome"
+                    ") "
+                    "ON CONFLICT (tenant_id, nome) DO UPDATE SET nome = EXCLUDED.nome "
+                    "RETURNING id"
+                ),
+                {"nome": nome},
+            )
+        ).scalar()
+        tag_ids.append(tag_id)
+    return tag_ids
+
+
+async def _vincula_tags(
+    db: AsyncSession, transacao_id: UUID, tag_ids: list[UUID]
+) -> None:
+    for tag_id in tag_ids:
+        await db.execute(
+            text(
+                "INSERT INTO transacao_tags (transacao_id, tag_id, tenant_id) "
+                "VALUES ("
+                "  :transacao_id, :tag_id, "
+                "  NULLIF(current_setting('app.current_tenant', true), '')::uuid"
+                ")"
+            ),
+            {"transacao_id": transacao_id, "tag_id": tag_id},
+        )
+
+
 @router.get("", response_model=list[TransacaoResponse])
 async def listar_transacoes(
     db: AsyncSession = Depends(get_db_com_tenant),
@@ -129,6 +170,9 @@ async def criar_transacao(
         )
     ).fetchone()
 
+    tag_ids = await _resolve_tags(db, payload.tags)
+    await _vincula_tags(db, row.id, tag_ids)
+
     return {
         "id": row.id,
         "tipo": payload.tipo,
@@ -139,6 +183,7 @@ async def criar_transacao(
         "data": payload.data,
         "categoria_id": categoria_id,
         "conta_id": conta_id,
+        "tags": sorted(payload.tags),
     }
 
 
@@ -185,6 +230,10 @@ async def criar_transferencia(
     )
     por_sentido = {row.sentido: row.id for row in res.fetchall()}
 
+    tag_ids = await _resolve_tags(db, payload.tags)
+    await _vincula_tags(db, por_sentido["saida"], tag_ids)
+    await _vincula_tags(db, por_sentido["entrada"], tag_ids)
+
     base = {
         "tipo": "transferencia",
         "descricao": payload.descricao,
@@ -192,6 +241,7 @@ async def criar_transferencia(
         "categoria": None,
         "data": payload.data,
         "categoria_id": None,
+        "tags": sorted(payload.tags),
     }
     return [
         {**base, "id": por_sentido["saida"], "conta": payload.conta_origem, "conta_id": conta_origem_id},
@@ -237,6 +287,13 @@ async def atualizar_transacao(
     if row is None:
         raise HTTPException(status_code=404, detail="Transação não encontrada.")
 
+    await db.execute(
+        text("DELETE FROM transacao_tags WHERE transacao_id = :id"),
+        {"id": transacao_id},
+    )
+    tag_ids = await _resolve_tags(db, payload.tags)
+    await _vincula_tags(db, transacao_id, tag_ids)
+
     return {
         "id": row.id,
         "tipo": payload.tipo,
@@ -247,6 +304,7 @@ async def atualizar_transacao(
         "data": payload.data,
         "categoria_id": categoria_id,
         "conta_id": conta_id,
+        "tags": sorted(payload.tags),
     }
 
 

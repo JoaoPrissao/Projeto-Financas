@@ -669,3 +669,106 @@ async def test_criar_transferencia_sem_token_retorna_401(client):
         },
     )
     assert resp.status_code == 401
+
+
+# ─── Tags em transações ────────────────────────
+async def test_criar_transacao_com_tags_novas(client, usuario, admin_engine):
+    await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa", "descricao": "Hotel", "valor": 300,
+            "data": "2026-07-05", "conta": "Corrente",
+            "tags": ["Viagem", "trabalho"],
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["tags"] == ["trabalho", "viagem"]
+
+
+async def test_criar_transacao_reaproveita_tag_existente(client, usuario, admin_engine):
+    await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text("INSERT INTO tags (tenant_id, nome) VALUES (:t, 'viagem')"),
+            {"t": usuario["tenant_id"]},
+        )
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa", "descricao": "Hotel", "valor": 300,
+            "data": "2026-07-05", "conta": "Corrente", "tags": ["Viagem"],
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    async with admin_engine.connect() as c:
+        total = (
+            await c.execute(text("SELECT count(*) FROM tags WHERE nome = 'viagem'"))
+        ).scalar()
+    assert total == 1  # não duplicou a tag
+
+
+async def test_criar_transacao_sem_tags(client, usuario, admin_engine):
+    await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    resp = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa", "descricao": "Mercado", "valor": 50,
+            "data": "2026-07-05", "conta": "Corrente",
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["tags"] == []
+
+
+async def test_atualizar_transacao_substitui_tags(client, usuario, admin_engine):
+    await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    criada = await client.post(
+        "/api/v1/transacoes",
+        json={
+            "tipo": "despesa", "descricao": "Hotel", "valor": 300,
+            "data": "2026-07-05", "conta": "Corrente", "tags": ["viagem"],
+        },
+        headers=usuario["headers"],
+    )
+    transacao_id = criada.json()["id"]
+    resp = await client.put(
+        f"/api/v1/transacoes/{transacao_id}",
+        json={
+            "tipo": "despesa", "descricao": "Hotel", "valor": 300,
+            "data": "2026-07-05", "conta": "Corrente", "tags": ["trabalho"],
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["tags"] == ["trabalho"]
+
+
+async def test_criar_transferencia_aplica_tags_nas_duas_pernas(
+    client, usuario, admin_engine
+):
+    await _conta_com_transacoes(admin_engine, usuario["tenant_id"])
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text(
+                "INSERT INTO contas (tenant_id, nome, tipo, saldo_inicial) "
+                "VALUES (:t, 'Poupança', 'poupanca', 0)"
+            ),
+            {"t": usuario["tenant_id"]},
+        )
+    resp = await client.post(
+        "/api/v1/transacoes/transferencia",
+        json={
+            "conta_origem": "Corrente", "conta_destino": "Poupança",
+            "valor": 100, "data": "2026-07-05", "descricao": "Reserva",
+            "tags": ["reserva"],
+        },
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body[0]["tags"] == ["reserva"]
+    assert body[1]["tags"] == ["reserva"]

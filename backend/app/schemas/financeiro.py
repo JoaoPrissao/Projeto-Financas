@@ -23,6 +23,20 @@ def _normaliza_nome_tag(nome: str) -> str:
     return nome
 
 
+class _TagsMixin(BaseModel):
+    """Campo `tags` compartilhado por TransacaoCreate e TransferenciaCreate:
+    resolução híbrida (get-or-create por nome) — nunca 404, diferente de
+    conta/categoria. Normalizado (trim + lowercase) e deduplicado aqui."""
+
+    tags: list[str] = Field(default_factory=list)
+
+    @field_validator("tags")
+    @classmethod
+    def _normaliza_tags(cls, v: list[str]) -> list[str]:
+        normalizados = [_normaliza_nome_tag(t) for t in v]
+        return list(dict.fromkeys(normalizados))  # dedupe preservando ordem
+
+
 class CategoriaResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
@@ -91,14 +105,16 @@ class TransacaoResponse(BaseModel):
     data: date
     categoria_id: uuid.UUID | None = None
     conta_id: uuid.UUID
+    tags: list[str] = Field(default_factory=list)
 
 
-class TransacaoCreate(BaseModel):
+class TransacaoCreate(_TagsMixin):
     """Payload de POST /transacoes. MVP: só despesa/receita (o form
     não modela transferência ainda). `conta`/`categoria` vêm por NOME — mesmo
     formato do TransacaoResponse — e são resolvidos para id no backend, sob
     RLS, dentro do próprio tenant. `sentido` não é aceito: é derivado de
-    `tipo` (despesa -> saida, receita -> entrada)."""
+    `tipo` (despesa -> saida, receita -> entrada). `tags` (campo de
+    _TagsMixin) é resolvido de forma híbrida (get-or-create por nome)."""
 
     tipo: Literal["despesa", "receita"]
     descricao: str = Field(min_length=1, max_length=200)
@@ -108,11 +124,12 @@ class TransacaoCreate(BaseModel):
     categoria: str | None = None
 
 
-class TransferenciaCreate(BaseModel):
+class TransferenciaCreate(_TagsMixin):
     """Payload de POST /transacoes/transferencia. Cria 2 linhas em `transacoes`
     (mesmo `transferencia_id`, `conta_origem` saida / `conta_destino`
     entrada) — nunca tem categoria (mover dinheiro entre contas próprias não
-    é receita nem despesa)."""
+    é receita nem despesa). `tags` (campo de _TagsMixin) se aplica às duas
+    pernas."""
 
     conta_origem: str = Field(min_length=1)
     conta_destino: str = Field(min_length=1)
