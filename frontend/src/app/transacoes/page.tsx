@@ -1,9 +1,14 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 import { TransacoesClient } from "./transacoes-client";
 
 export default async function TransacoesPage() {
-  const transacoes = await fonteDados.listarTransacoes({ limit: 200 });
+  const sessao = await obterSessaoAtual();
+  const transacoes = await fonteDados.listarTransacoes(
+    { limit: 200 },
+    sessao?.access_token,
+  );
 
   return (
     <AppShell ativo="transacoes">

@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { AuthTokens } from "@/types/financeiro";
 
 export const NOME_COOKIE_SESSAO = "financas.sessao";
@@ -15,4 +16,17 @@ export function opcoesCookieSessao() {
     secure: process.env.NODE_ENV === "production",
     maxAge: MAX_AGE_SESSAO,
   };
+}
+
+export async function obterSessaoAtual(): Promise<ConteudoSessao | null> {
+  const armazenamento = await cookies();
+  const bruto = armazenamento.get(NOME_COOKIE_SESSAO)?.value;
+  if (!bruto) {
+    return null;
+  }
+  try {
+    return JSON.parse(bruto) as ConteudoSessao;
+  } catch {
+    return null;
+  }
 }
