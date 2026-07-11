@@ -19,11 +19,11 @@ describe("camada de dados financeiros", () => {
   it("retorna transacoes mockadas pela fronteira de dados", async () => {
     const transacoes = await listarTransacoes();
 
-    expect(transacoes).toHaveLength(5);
+    expect(transacoes).toHaveLength(6);
     expect(transacoes[0]).toMatchObject({
-      id: "t1",
-      descricao: "Salario",
-      tipo: "receita",
+      id: "t6",
+      descricao: "Reserva de emergencia",
+      tipo: "transferencia",
     });
   });
 
@@ -34,7 +34,7 @@ describe("camada de dados financeiros", () => {
       receitas: 5200,
       despesas: 2634.55,
       resultado: 2565.45,
-      quantidade: 5,
+      quantidade: 6,
     });
     expect(dados.ultimasTransacoes).toHaveLength(4);
     expect(dados.meses).toEqual(["fev", "mar", "abr", "mai", "jun", "jul"]);

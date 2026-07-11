@@ -21,6 +21,15 @@ const transacoes: Transacao[] = [
     conta: "Cartao",
     data: "2026-07-06",
   },
+  {
+    id: "t3",
+    tipo: "transferencia",
+    descricao: "Reserva",
+    valor: 200,
+    categoria: null,
+    conta: "Conta corrente",
+    data: "2026-07-15",
+  },
 ];
 
 describe("filtrarTransacoes", () => {
@@ -28,6 +37,8 @@ describe("filtrarTransacoes", () => {
     const resultado = filtrarTransacoes(transacoes, {
       termo: "merc",
       tipo: "todos",
+      data_inicio: "",
+      data_fim: "",
     });
 
     expect(resultado).toHaveLength(1);
@@ -38,9 +49,23 @@ describe("filtrarTransacoes", () => {
     const resultado = filtrarTransacoes(transacoes, {
       termo: "",
       tipo: "receita",
+      data_inicio: "",
+      data_fim: "",
     });
 
     expect(resultado).toHaveLength(1);
     expect(resultado[0]?.tipo).toBe("receita");
+  });
+
+  it("filtra por intervalo de datas", () => {
+    const resultado = filtrarTransacoes(transacoes, {
+      termo: "",
+      tipo: "todos",
+      data_inicio: "2026-07-10",
+      data_fim: "2026-07-31",
+    });
+
+    expect(resultado).toHaveLength(1);
+    expect(resultado[0]?.descricao).toBe("Reserva");
   });
 });

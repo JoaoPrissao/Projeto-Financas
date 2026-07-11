@@ -19,7 +19,9 @@ export function calcularResumo(transacoes: Transacao[]): ResumoFinanceiro {
     (resumo, transacao) => {
       if (transacao.tipo === "receita") {
         resumo.receitas += transacao.valor;
-      } else {
+      }
+
+      if (transacao.tipo === "despesa") {
         resumo.despesas += transacao.valor;
       }
 

@@ -105,26 +105,26 @@ def verificar_token(token: str) -> dict:
 
 
 async def obter_usuario_atual(token: str = Depends(oauth2_scheme)) -> dict:
-    """Dependency do FastAPI — retorna os dados do usuario autenticado.
+    """Dependency do FastAPI — identifica o usuario a partir do access token.
 
-    Equivalente ao get_current_user do Gerezin, mas:
-    - Na Fase 3, vai buscar o usuario no banco em vez de USERS dict
-    - Por enquanto retorna o payload do JWT diretamente
+    Retorna `user_id` e `tenant_id` (ambos UUID em string). A validacao de que
+    o usuario ainda existe/esta ativo acontece na dependency de banco
+    (`get_db_com_tenant`), que ja tem o tenant setado e usa o proprio RLS para
+    conferir a consistencia usuario<->tenant.
 
-    Uso nos routers:
-        async def minha_rota(usuario: dict = Depends(obter_usuario_atual)):
-            ...
+    Recusa refresh tokens: so `type == "access"` autentica requests.
     """
     payload = verificar_token(token)
-    username = payload.get("sub")
-    if not username:
+    if payload.get("type") != "access":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token de acesso invalido.",
+        )
+    user_id = payload.get("sub")
+    tenant_id = payload.get("tenant_id")
+    if not user_id or not tenant_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token invalido — sem identificacao de usuario.",
         )
-    # Fase 3: buscar usuario no banco e validar que ainda existe/esta ativo
-    # Por enquanto retorna o payload do token
-    return {
-        "username": username,
-        "tenant_id": payload.get("tenant_id"),
-    }
+    return {"user_id": user_id, "tenant_id": tenant_id}

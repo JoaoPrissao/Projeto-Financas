@@ -1,13 +1,64 @@
-export type TipoTransacao = "receita" | "despesa";
+export type TipoTransacao = "receita" | "despesa" | "transferencia";
+
+export type AuthTokens = {
+  access_token: string;
+  refresh_token: string;
+  token_type: "bearer";
+};
+
+export type Usuario = {
+  id: string;
+  email: string;
+  nome: string;
+  papel: string;
+  tenant_id: string;
+};
+
+export type CredenciaisLogin = {
+  email: string;
+  senha: string;
+};
+
+export type CredenciaisSignup = CredenciaisLogin & {
+  nome: string;
+};
+
+export type Categoria = {
+  id: string;
+  nome: string;
+  tipo: Exclude<TipoTransacao, "transferencia">;
+  cor: string | null;
+  icone: string | null;
+  global: boolean;
+};
+
+export type TipoConta =
+  | "corrente"
+  | "poupanca"
+  | "carteira"
+  | "cartao_credito";
+
+export type Conta = {
+  id: string;
+  nome: string;
+  tipo: TipoConta;
+  saldo: number;
+  limite: number | null;
+  dia_fechamento: number | null;
+  dia_vencimento: number | null;
+  ativo: boolean;
+};
 
 export type Transacao = {
   id: string;
   tipo: TipoTransacao;
   descricao: string;
   valor: number;
-  categoria: string;
+  categoria: string | null;
   conta: string;
   data: string;
+  categoria_id?: string | null;
+  conta_id?: string;
 };
 
 export type ResumoFinanceiro = {

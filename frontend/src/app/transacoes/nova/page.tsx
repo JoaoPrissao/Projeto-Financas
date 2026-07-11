@@ -1,7 +1,13 @@
 import { FormularioTransacao } from "@/components/financeiro/formulario-transacao";
 import { AppShell } from "@/components/layout/app-shell";
+import { fonteDados } from "@/lib/fontes-dados";
 
-export default function NovaTransacaoPage() {
+export default async function NovaTransacaoPage() {
+  const [categorias, contas] = await Promise.all([
+    fonteDados.listarCategorias(),
+    fonteDados.listarContas(),
+  ]);
+
   return (
     <AppShell ativo="nova-transacao">
       <div className="mx-auto max-w-3xl space-y-6">
@@ -13,7 +19,7 @@ export default function NovaTransacaoPage() {
             Nova transacao
           </h1>
         </section>
-        <FormularioTransacao />
+        <FormularioTransacao categorias={categorias} contas={contas} />
       </div>
     </AppShell>
   );

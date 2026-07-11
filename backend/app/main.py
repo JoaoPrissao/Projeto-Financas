@@ -16,6 +16,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1 import auth as auth_router
+from app.api.v1 import categorias as categorias_router
+from app.api.v1 import contas as contas_router
+from app.api.v1 import dashboard as dashboard_router
+from app.api.v1 import orcamentos as orcamentos_router
+from app.api.v1 import relatorios as relatorios_router
+from app.api.v1 import tags as tags_router
+from app.api.v1 import transacoes as transacoes_router
 from app.core.config import settings
 from app.core.database import verificar_conexao, fechar_engine
 
@@ -76,7 +84,28 @@ async def health_check():
     return {"status": "ok"}
 
 
-# ─── Routers (Fase 2/3) ──────────────────────
-# app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
-# app.include_router(transacoes_router, prefix="/api/v1/transacoes", tags=["transacoes"])
-# app.include_router(categorias_router, prefix="/api/v1/categorias", tags=["categorias"])
+# ─── Routers (Fase 3) ─────────────────────────
+app.include_router(
+    auth_router.router, prefix="/api/v1/auth", tags=["auth"]
+)
+app.include_router(
+    categorias_router.router, prefix="/api/v1/categorias", tags=["categorias"]
+)
+app.include_router(
+    contas_router.router, prefix="/api/v1/contas", tags=["contas"]
+)
+app.include_router(
+    transacoes_router.router, prefix="/api/v1/transacoes", tags=["transacoes"]
+)
+app.include_router(
+    dashboard_router.router, prefix="/api/v1/dashboard", tags=["dashboard"]
+)
+app.include_router(
+    orcamentos_router.router, prefix="/api/v1/orcamentos", tags=["orcamentos"]
+)
+app.include_router(
+    relatorios_router.router, prefix="/api/v1/relatorios", tags=["relatorios"]
+)
+app.include_router(
+    tags_router.router, prefix="/api/v1/tags", tags=["tags"]
+)

@@ -51,7 +51,7 @@ export default async function DashboardPage() {
           <CartaoKpi
             titulo="Lancamentos"
             valor={String(resumo.quantidade)}
-            descricao="Transacoes mockadas"
+            descricao="Transacoes no mock"
             tom="neutro"
           />
         </section>

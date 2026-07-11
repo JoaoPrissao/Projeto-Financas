@@ -31,13 +31,23 @@ describe("formatacao financeira", () => {
         conta: "Cartao",
         data: "2026-07-06",
       },
+      {
+        id: "t3",
+        tipo: "transferencia",
+        descricao: "Reserva para poupanca",
+        valor: 200,
+        categoria: null,
+        conta: "Conta corrente",
+        data: "2026-07-07",
+        conta_id: "c1",
+      },
     ];
 
     expect(calcularResumo(transacoes)).toEqual({
       receitas: 5000,
       despesas: 650,
       resultado: 4350,
-      quantidade: 2,
+      quantidade: 3,
     });
   });
 });

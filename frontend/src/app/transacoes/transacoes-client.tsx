@@ -17,6 +17,8 @@ export function TransacoesClient({ transacoes }: TransacoesClientProps) {
   const [filtros, setFiltros] = useState<FiltrosTransacoes>({
     termo: "",
     tipo: "todos",
+    data_inicio: "",
+    data_fim: "",
   });
 
   const transacoesFiltradas = useMemo(

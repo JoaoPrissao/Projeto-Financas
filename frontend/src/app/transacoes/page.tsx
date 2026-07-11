@@ -1,9 +1,9 @@
 import { AppShell } from "@/components/layout/app-shell";
-import { listarTransacoes } from "@/lib/api/financeiro";
+import { fonteDados } from "@/lib/fontes-dados";
 import { TransacoesClient } from "./transacoes-client";
 
 export default async function TransacoesPage() {
-  const transacoes = await listarTransacoes();
+  const transacoes = await fonteDados.listarTransacoes({ limit: 200 });
 
   return (
     <AppShell ativo="transacoes">

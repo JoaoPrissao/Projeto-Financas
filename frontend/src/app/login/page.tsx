@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { FormularioLogin } from "@/components/auth/formulario-login";
 
 export default function LoginPage() {
   return (
@@ -39,30 +39,7 @@ export default function LoginPage() {
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">
             Entrar na sua conta
           </h1>
-          <form className="mt-6 space-y-4">
-            <label className="block space-y-2">
-              <span className="text-sm font-semibold">Email</span>
-              <input
-                type="email"
-                className="w-full rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
-                placeholder="joao@email.com"
-              />
-            </label>
-            <label className="block space-y-2">
-              <span className="text-sm font-semibold">Senha</span>
-              <input
-                type="password"
-                className="w-full rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
-                placeholder="Sua senha"
-              />
-            </label>
-            <Link
-              href="/dashboard"
-              className="block w-full rounded-lg bg-primary px-4 py-2.5 text-center text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              Entrar
-            </Link>
-          </form>
+          <FormularioLogin />
         </div>
       </section>
     </main>

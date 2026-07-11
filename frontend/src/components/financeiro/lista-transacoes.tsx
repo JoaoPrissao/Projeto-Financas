@@ -2,6 +2,30 @@ import { EstadoTela } from "@/components/ui/estado-tela";
 import { formatarData, formatarMoeda } from "@/lib/formatacao";
 import type { Transacao } from "@/types/financeiro";
 
+function obterClasseValor(transacao: Transacao): string {
+  if (transacao.tipo === "receita") {
+    return "font-mono font-semibold text-[#63B584]";
+  }
+
+  if (transacao.tipo === "despesa") {
+    return "font-mono font-semibold text-[#DE7160]";
+  }
+
+  return "font-mono font-semibold text-foreground";
+}
+
+function obterSinalValor(transacao: Transacao): string {
+  if (transacao.tipo === "receita") {
+    return "+";
+  }
+
+  if (transacao.tipo === "despesa") {
+    return "-";
+  }
+
+  return "";
+}
+
 type ListaTransacoesProps = {
   transacoes: Transacao[];
   vazio?: {
@@ -35,18 +59,12 @@ export function ListaTransacoes({ transacoes, vazio }: ListaTransacoesProps) {
             <div>
               <p className="font-semibold">{transacao.descricao}</p>
               <p className="text-sm text-muted-foreground">
-                {transacao.categoria} - {transacao.conta} -{" "}
+                {transacao.categoria ?? "Sem categoria"} - {transacao.conta} -{" "}
                 {formatarData(transacao.data)}
               </p>
             </div>
-            <strong
-              className={
-                transacao.tipo === "receita"
-                  ? "font-mono font-semibold text-[#63B584]"
-                  : "font-mono font-semibold text-[#DE7160]"
-              }
-            >
-              {transacao.tipo === "receita" ? "+" : "-"}
+            <strong className={obterClasseValor(transacao)}>
+              {obterSinalValor(transacao)}
               {formatarMoeda(transacao.valor)}
             </strong>
           </div>

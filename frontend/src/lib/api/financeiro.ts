@@ -1,4 +1,4 @@
-import { transacoesMock } from "@/lib/dados-mock";
+import { fonteDados } from "@/lib/fontes-dados";
 import { calcularResumo } from "@/lib/formatacao";
 import {
   evolucaoMensalMock,
@@ -65,7 +65,7 @@ function arredondarCentavos(valor: number): number {
 
 export async function listarTransacoes(opcoes?: OpcoesFonte): Promise<Transacao[]> {
   garantirMock(opcoes);
-  return transacoesMock;
+  return fonteDados.listarTransacoes({ limit: 200 });
 }
 
 export async function obterDadosDashboard(
