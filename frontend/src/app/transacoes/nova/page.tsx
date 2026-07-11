@@ -1,11 +1,13 @@
 import { FormularioTransacao } from "@/components/financeiro/formulario-transacao";
 import { AppShell } from "@/components/layout/app-shell";
+import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 
 export default async function NovaTransacaoPage() {
+  const sessao = await obterSessaoAtual();
   const [categorias, contas] = await Promise.all([
-    fonteDados.listarCategorias(),
-    fonteDados.listarContas(),
+    fonteDados.listarCategorias(sessao?.access_token),
+    fonteDados.listarContas(sessao?.access_token),
   ]);
 
   return (
