@@ -4,7 +4,7 @@ import {
   transacoesMock,
   usuarioMock,
 } from "@/lib/dados-mock";
-import type { AuthTokens, Transacao } from "@/types/financeiro";
+import type { AuthTokens, Conta, Transacao } from "@/types/financeiro";
 import type {
   FiltrosListagemTransacoes,
   FonteDados,
@@ -51,6 +51,10 @@ function autenticarMock(email: string, senha: string): SessaoAutenticada {
   };
 }
 
+function criarIdMock(prefixo: string): string {
+  return globalThis.crypto?.randomUUID?.() ?? `${prefixo}-${Date.now()}`;
+}
+
 export const fonteDadosMock: FonteDados = {
   async login(credenciais) {
     return autenticarMock(credenciais.email, credenciais.senha);
@@ -79,5 +83,29 @@ export const fonteDadosMock: FonteDados = {
   },
   async listarTransacoes(filtros) {
     return filtrarPorContratoApi(transacoesMock, filtros);
+  },
+  async criarTransacao(dados) {
+    return {
+      id: criarIdMock("transacao"),
+      tipo: dados.tipo,
+      descricao: dados.descricao,
+      valor: dados.valor,
+      categoria: dados.categoria ?? null,
+      conta: dados.conta,
+      data: dados.data,
+      categoria_id: null,
+    };
+  },
+  async criarConta(dados): Promise<Conta> {
+    return {
+      id: criarIdMock("conta"),
+      nome: dados.nome,
+      tipo: dados.tipo,
+      saldo: dados.saldo_inicial,
+      limite: dados.limite ?? null,
+      dia_fechamento: dados.dia_fechamento ?? null,
+      dia_vencimento: dados.dia_vencimento ?? null,
+      ativo: true,
+    };
   },
 };

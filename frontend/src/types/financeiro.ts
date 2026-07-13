@@ -38,6 +38,24 @@ export type TipoConta =
   | "carteira"
   | "cartao_credito";
 
+export type NovaTransacao = {
+  tipo: Exclude<TipoTransacao, "transferencia">;
+  descricao: string;
+  valor: number;
+  data: string;
+  conta: string;
+  categoria?: string;
+};
+
+export type NovaConta = {
+  nome: string;
+  tipo: TipoConta;
+  saldo_inicial: number;
+  limite?: number;
+  dia_fechamento?: number;
+  dia_vencimento?: number;
+};
+
 export type Conta = {
   id: string;
   nome: string;

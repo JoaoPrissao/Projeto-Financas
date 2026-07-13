@@ -5,6 +5,7 @@ import {
   PieChart,
   PlusCircle,
   ReceiptText,
+  Wallet,
   WalletCards,
 } from "lucide-react";
 import { BotaoSair } from "@/components/auth/botao-sair";
@@ -12,6 +13,7 @@ import { BotaoSair } from "@/components/auth/botao-sair";
 const itensNavegacao = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, id: "dashboard" },
   { href: "/transacoes", label: "Transacoes", icon: ReceiptText, id: "transacoes" },
+  { href: "/contas", label: "Contas", icon: Wallet, id: "contas" },
   { href: "/relatorios", label: "Relatorios", icon: PieChart, id: "relatorios" },
   {
     href: "/transacoes/nova",
@@ -25,6 +27,7 @@ const itensNavegacao = [
 type RotaAtiva =
   | "dashboard"
   | "transacoes"
+  | "contas"
   | "relatorios"
   | "nova-transacao"
   | "orcamentos";

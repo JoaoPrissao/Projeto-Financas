@@ -4,6 +4,8 @@ import type {
   Conta,
   CredenciaisLogin,
   CredenciaisSignup,
+  NovaConta,
+  NovaTransacao,
   Transacao,
   Usuario,
 } from "@/types/financeiro";
@@ -69,7 +71,16 @@ async function fetchJson<T>(
   });
 
   if (!resposta.ok) {
-    throw new ErroApi(resposta.status, `Erro ${resposta.status} ao chamar ${caminho}.`);
+    const corpo = await resposta.json().catch(() => null);
+    const detail =
+      corpo && typeof corpo === "object" && "detail" in corpo
+        ? corpo.detail
+        : null;
+    const mensagem =
+      typeof detail === "string"
+        ? detail
+        : `Erro ${resposta.status} ao chamar ${caminho}.`;
+    throw new ErroApi(resposta.status, mensagem);
   }
 
   return resposta.json() as Promise<T>;
@@ -116,6 +127,20 @@ export const fonteDadosApi: FonteDados = {
     return fetchJson<Transacao[]>("/transacoes", {
       accessToken,
       parametros: filtros,
+    });
+  },
+  async criarTransacao(dados: NovaTransacao, accessToken) {
+    return fetchJson<Transacao>("/transacoes", {
+      method: "POST",
+      body: JSON.stringify(dados),
+      accessToken,
+    });
+  },
+  async criarConta(dados: NovaConta, accessToken) {
+    return fetchJson<Conta>("/contas", {
+      method: "POST",
+      body: JSON.stringify(dados),
+      accessToken,
     });
   },
 };
