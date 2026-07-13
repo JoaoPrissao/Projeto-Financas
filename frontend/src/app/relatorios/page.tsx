@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { IndicadorFonte } from "@/components/layout/indicador-fonte";
 import { obterDadosRelatorios } from "@/lib/api/financeiro";
 import { formatarMoeda } from "@/lib/formatacao";
 
@@ -31,19 +32,22 @@ export default async function RelatoriosPage() {
               Leitura financeira
             </h1>
           </div>
-          <div className="inline-flex rounded-lg border border-border bg-card p-1">
-            {["Mes", "Trimestre", "Ano"].map((periodo, indice) => (
-              <span
-                key={periodo}
-                className={`rounded-md px-3 py-1.5 text-sm font-semibold ${
-                  indice === 0
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground"
-                }`}
-              >
-                {periodo}
-              </span>
-            ))}
+          <div className="flex flex-wrap items-center gap-3">
+            <IndicadorFonte modo="mock" />
+            <div className="inline-flex rounded-lg border border-border bg-card p-1">
+              {["Mes", "Trimestre", "Ano"].map((periodo, indice) => (
+                <span
+                  key={periodo}
+                  className={`rounded-md px-3 py-1.5 text-sm font-semibold ${
+                    indice === 0
+                      ? "bg-secondary text-foreground"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {periodo}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -131,7 +135,7 @@ export default async function RelatoriosPage() {
         <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
           <article className="rounded-xl border border-border bg-card p-5">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              Orcamentos mockados
+              Orcamentos demo
             </p>
             <div className="mt-6 space-y-5">
               {orcamentos.map((orcamento) => {

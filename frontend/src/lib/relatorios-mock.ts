@@ -58,7 +58,7 @@ export const insightsFinanceirosMock: InsightFinanceiro[] = [
   },
   {
     titulo: "Servicos controlados",
-    descricao: "Assinaturas estao abaixo do limite mockado para o mes.",
+    descricao: "Assinaturas estao abaixo do limite demo para o mes.",
     tom: "positivo",
   },
 ];
