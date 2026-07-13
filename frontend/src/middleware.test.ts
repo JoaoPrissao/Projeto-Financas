@@ -3,7 +3,7 @@
 import { NextRequest } from "next/server";
 import { SignJWT } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { middleware } from "./middleware";
+import { config, middleware } from "./middleware";
 import { NOME_COOKIE_SESSAO } from "@/lib/auth/sessao";
 
 function requisicao(caminho: string, comSessao: boolean) {
@@ -15,6 +15,10 @@ function requisicao(caminho: string, comSessao: boolean) {
 }
 
 describe("middleware de route-guard", () => {
+  it("inclui /contas no matcher de rotas protegidas", () => {
+    expect(config.matcher).toContain("/contas/:path*");
+  });
+
   it("redireciona rota protegida sem sessao para /login", async () => {
     const res = await middleware(requisicao("/dashboard", false));
     expect(res.status).toBe(307);

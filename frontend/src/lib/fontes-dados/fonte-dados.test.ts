@@ -33,6 +33,52 @@ describe("fonteDadosMock", () => {
     expect(sessao.usuario.email).toBe("joao@email.com");
     expect(sessao.tokens.token_type).toBe("bearer");
   });
+
+  it("simula criacao de transacao sem persistir na listagem mock", async () => {
+    const transacao = await fonteDadosMock.criarTransacao({
+      tipo: "despesa",
+      descricao: "Cafe",
+      valor: 12.5,
+      data: "2026-07-13",
+      conta: "Conta corrente",
+      categoria: "Alimentacao",
+    });
+
+    expect(transacao).toMatchObject({
+      tipo: "despesa",
+      descricao: "Cafe",
+      valor: 12.5,
+      data: "2026-07-13",
+      conta: "Conta corrente",
+      categoria: "Alimentacao",
+    });
+    expect(transacao.id).toEqual(expect.any(String));
+
+    const transacoes = await fonteDadosMock.listarTransacoes({ limit: 100 });
+    expect(transacoes.some((item) => item.id === transacao.id)).toBe(false);
+  });
+
+  it("simula criacao de conta sem persistir na listagem mock", async () => {
+    const conta = await fonteDadosMock.criarConta({
+      nome: "Reserva",
+      tipo: "poupanca",
+      saldo_inicial: 800,
+    });
+
+    expect(conta).toMatchObject({
+      nome: "Reserva",
+      tipo: "poupanca",
+      saldo: 800,
+      limite: null,
+      dia_fechamento: null,
+      dia_vencimento: null,
+      ativo: true,
+    });
+    expect(conta.id).toEqual(expect.any(String));
+
+    const contas = await fonteDadosMock.listarContas();
+    expect(contas.some((item) => item.id === conta.id)).toBe(false);
+  });
 });
 
 describe("selecao da fonte de dados", () => {
@@ -71,6 +117,116 @@ describe("fetchJson via fonteDadosApi", () => {
     });
     await expect(fonteDadosApi.listarContas("token")).rejects.toBeInstanceOf(
       ErroApi,
+    );
+  });
+
+  it("usa o detail retornado pela API como mensagem de erro", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ detail: "Conta obrigatoria" }), {
+        status: 422,
+      }),
+    );
+
+    await expect(fonteDadosApi.listarContas("token")).rejects.toMatchObject({
+      message: "Conta obrigatoria",
+      status: 422,
+    });
+  });
+
+  it("envia POST /transacoes com token e corpo da nova transacao", async () => {
+    const resposta = {
+      id: "t-nova",
+      tipo: "despesa",
+      descricao: "Mercado",
+      valor: 130.45,
+      categoria: "Alimentacao",
+      conta: "Conta corrente",
+      data: "2026-07-13",
+    };
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(resposta), { status: 201 }),
+    );
+
+    await expect(
+      fonteDadosApi.criarTransacao(
+        {
+          tipo: "despesa",
+          descricao: "Mercado",
+          valor: 130.45,
+          data: "2026-07-13",
+          conta: "Conta corrente",
+          categoria: "Alimentacao",
+        },
+        "token-api",
+      ),
+    ).resolves.toEqual(resposta);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/transacoes",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          tipo: "despesa",
+          descricao: "Mercado",
+          valor: 130.45,
+          data: "2026-07-13",
+          conta: "Conta corrente",
+          categoria: "Alimentacao",
+        }),
+        headers: expect.objectContaining({
+          Authorization: "Bearer token-api",
+          "Content-Type": "application/json",
+        }),
+      }),
+    );
+  });
+
+  it("envia POST /contas com token e corpo da nova conta", async () => {
+    const resposta = {
+      id: "conta-nova",
+      nome: "Cartao viagem",
+      tipo: "cartao_credito",
+      saldo: 0,
+      limite: 3000,
+      dia_fechamento: 8,
+      dia_vencimento: 15,
+      ativo: true,
+    };
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(resposta), { status: 201 }),
+    );
+
+    await expect(
+      fonteDadosApi.criarConta(
+        {
+          nome: "Cartao viagem",
+          tipo: "cartao_credito",
+          saldo_inicial: 0,
+          limite: 3000,
+          dia_fechamento: 8,
+          dia_vencimento: 15,
+        },
+        "token-api",
+      ),
+    ).resolves.toEqual(resposta);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/contas",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          nome: "Cartao viagem",
+          tipo: "cartao_credito",
+          saldo_inicial: 0,
+          limite: 3000,
+          dia_fechamento: 8,
+          dia_vencimento: 15,
+        }),
+        headers: expect.objectContaining({
+          Authorization: "Bearer token-api",
+          "Content-Type": "application/json",
+        }),
+      }),
     );
   });
 

@@ -4,6 +4,8 @@ import type {
   Conta,
   CredenciaisLogin,
   CredenciaisSignup,
+  NovaConta,
+  NovaTransacao,
   TipoTransacao,
   Transacao,
   Usuario,
@@ -35,4 +37,9 @@ export type FonteDados = {
     filtros?: FiltrosListagemTransacoes,
     accessToken?: string,
   ) => Promise<Transacao[]>;
+  criarTransacao: (
+    dados: NovaTransacao,
+    accessToken?: string,
+  ) => Promise<Transacao>;
+  criarConta: (dados: NovaConta, accessToken?: string) => Promise<Conta>;
 };
