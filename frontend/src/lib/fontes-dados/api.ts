@@ -14,6 +14,18 @@ import type {
   SessaoAutenticada,
 } from "./tipos";
 
+export class ErroApi extends Error {
+  status: number;
+
+  constructor(status: number, mensagem: string) {
+    super(mensagem);
+    this.name = "ErroApi";
+    this.status = status;
+  }
+}
+
+const TIMEOUT_MS = 5000;
+
 export const API_URL_PADRAO = "http://localhost:8000/api/v1";
 
 export function resolverModoFonteDados(modo?: string): ModoFonteDados {
@@ -48,6 +60,7 @@ async function fetchJson<T>(
   const { accessToken, headers, parametros, ...requestInit } = opcoes;
   const resposta = await fetch(montarUrlApi(caminho, undefined, parametros), {
     ...requestInit,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -56,7 +69,7 @@ async function fetchJson<T>(
   });
 
   if (!resposta.ok) {
-    throw new Error(`Erro ${resposta.status} ao chamar ${caminho}.`);
+    throw new ErroApi(resposta.status, `Erro ${resposta.status} ao chamar ${caminho}.`);
   }
 
   return resposta.json() as Promise<T>;

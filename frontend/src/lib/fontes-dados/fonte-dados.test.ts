@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fonteDadosMock } from "./mock";
-import { montarUrlApi, resolverModoFonteDados } from "./api";
+import {
+  ErroApi,
+  fonteDadosApi,
+  montarUrlApi,
+  resolverModoFonteDados,
+} from "./api";
 
 describe("fonteDadosMock", () => {
   it("lista transacoes com filtros compatíveis com a API", async () => {
@@ -41,5 +46,42 @@ describe("selecao da fonte de dados", () => {
     expect(montarUrlApi("/transacoes", "http://localhost:8000/api/v1")).toBe(
       "http://localhost:8000/api/v1/transacoes",
     );
+  });
+});
+
+describe("fetchJson via fonteDadosApi", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:8000/api/v1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("lanca ErroApi com o status da resposta nao-ok", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ detail: "nao autorizado" }), {
+        status: 401,
+      }),
+    );
+
+    await expect(fonteDadosApi.listarContas("token")).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(fonteDadosApi.listarContas("token")).rejects.toBeInstanceOf(
+      ErroApi,
+    );
+  });
+
+  it("passa um AbortSignal para o fetch (timeout configurado)", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify([]), { status: 200 }),
+    );
+
+    await fonteDadosApi.listarContas("token");
+
+    const opcoes = fetchSpy.mock.calls[0]?.[1];
+    expect(opcoes?.signal).toBeInstanceOf(AbortSignal);
   });
 });
