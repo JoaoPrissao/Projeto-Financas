@@ -1,14 +1,17 @@
 import { FormularioTransacao } from "@/components/financeiro/formulario-transacao";
 import { AppShell } from "@/components/layout/app-shell";
+import { comAuthOuLogin } from "@/lib/api/com-auth";
 import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 
 export default async function NovaTransacaoPage() {
   const sessao = await obterSessaoAtual();
-  const [categorias, contas] = await Promise.all([
-    fonteDados.listarCategorias(sessao?.access_token),
-    fonteDados.listarContas(sessao?.access_token),
-  ]);
+  const [categorias, contas] = await comAuthOuLogin(() =>
+    Promise.all([
+      fonteDados.listarCategorias(sessao?.access_token),
+      fonteDados.listarContas(sessao?.access_token),
+    ]),
+  );
 
   return (
     <AppShell ativo="nova-transacao">
