@@ -1,5 +1,6 @@
 import { CalendarClock, ShieldCheck, TriangleAlert } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { IndicadorFonte } from "@/components/layout/indicador-fonte";
 import { obterDadosOrcamentos } from "@/lib/api/financeiro";
 import { formatarData, formatarMoeda } from "@/lib/formatacao";
 import {
@@ -54,13 +55,16 @@ export default async function OrcamentosPage() {
               Limites do mes
             </h1>
           </div>
-          <div className="rounded-xl border border-border bg-card px-4 py-3">
-            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              Disponivel
-            </p>
-            <p className="mt-1 font-mono text-xl font-medium">
-              {formatarMoeda(disponivelTotal)}
-            </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <IndicadorFonte modo="mock" />
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                Disponivel
+              </p>
+              <p className="mt-1 font-mono text-xl font-medium">
+                {formatarMoeda(disponivelTotal)}
+              </p>
+            </div>
           </div>
         </section>
 
@@ -202,7 +206,7 @@ export default async function OrcamentosPage() {
                 Proximo backend
               </p>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Esta tela ja separa os dados em mock proprio para virar resposta
+                Esta tela usa dados demo proprios para virar resposta
                 de API quando budgets estiverem prontos.
               </p>
             </article>

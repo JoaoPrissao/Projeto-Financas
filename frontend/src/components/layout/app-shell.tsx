@@ -9,6 +9,8 @@ import {
   WalletCards,
 } from "lucide-react";
 import { BotaoSair } from "@/components/auth/botao-sair";
+import { IndicadorFonte } from "@/components/layout/indicador-fonte";
+import { ehModoApi } from "@/lib/fontes-dados/modo";
 
 const itensNavegacao = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, id: "dashboard" },
@@ -43,6 +45,7 @@ export function AppShell({
     ...itensNavegacao.filter((item) => item.id === ativo),
     ...itensNavegacao.filter((item) => item.id !== ativo),
   ];
+  const exibirAvisoDemo = !ehModoApi();
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -84,14 +87,16 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="mt-auto rounded-xl border border-primary/30 bg-primary/5 p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
-            Ambiente mockado
-          </p>
-          <p className="mt-2 text-sm leading-5 text-muted-foreground">
-            Dados locais ate as rotas reais de auth e transacoes ficarem prontas.
-          </p>
-        </div>
+        {exibirAvisoDemo ? (
+          <div className="mt-auto rounded-xl border border-primary/30 bg-primary/5 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+              Ambiente demo
+            </p>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">
+              Dados de exemplo. Configure a API para dados reais.
+            </p>
+          </div>
+        ) : null}
         <div className="mt-3">
           <BotaoSair />
         </div>
@@ -124,9 +129,7 @@ export function AppShell({
               })}
             </nav>
             <div className="hidden items-center gap-3 sm:ml-auto lg:flex">
-              <span className="rounded-md border border-border px-2 py-1 font-mono text-xs text-muted-foreground">
-                mock
-              </span>
+              <IndicadorFonte />
               <Link
                 href="/transacoes/nova"
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"

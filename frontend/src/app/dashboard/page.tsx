@@ -4,12 +4,14 @@ import { ListaTransacoes } from "@/components/financeiro/lista-transacoes";
 import { AppShell } from "@/components/layout/app-shell";
 import { comAuthOuLogin } from "@/lib/api/com-auth";
 import { obterDadosDashboard } from "@/lib/api/financeiro";
+import { ehModoApi } from "@/lib/fontes-dados/modo";
 import { formatarMoeda } from "@/lib/formatacao";
 
 export default async function DashboardPage() {
   const { resumo, ultimasTransacoes, gastosPorMes, meses } = await comAuthOuLogin(
     () => obterDadosDashboard(),
   );
+  const exibirAvisoDemo = !ehModoApi();
 
   return (
     <AppShell ativo="dashboard">
@@ -53,7 +55,7 @@ export default async function DashboardPage() {
           <CartaoKpi
             titulo="Lancamentos"
             valor={String(resumo.quantidade)}
-            descricao="Transacoes no mock"
+            descricao="Lancamentos no periodo"
             tom="neutro"
           />
         </section>
@@ -102,22 +104,23 @@ export default async function DashboardPage() {
           </section>
         </section>
 
-        <section className="rounded-xl border border-primary/30 bg-primary/5 p-5">
-          <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
-                Proximo sinal operacional
-              </p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Quando o backend liberar auth e transacoes, esta tela troca os
-                mocks por chamadas reais sem mudar a estrutura visual.
-              </p>
+        {exibirAvisoDemo ? (
+          <section className="rounded-xl border border-primary/30 bg-primary/5 p-5">
+            <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
+                  Proximo sinal operacional
+                </p>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                  Ambiente demo - dados de exemplo.
+                </p>
+              </div>
+              <span className="rounded-md border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
+                Fase 5
+              </span>
             </div>
-            <span className="rounded-md border border-border px-3 py-2 font-mono text-xs text-muted-foreground">
-              Fase 5
-            </span>
-          </div>
-        </section>
+          </section>
+        ) : null}
       </div>
     </AppShell>
   );
