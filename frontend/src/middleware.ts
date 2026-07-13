@@ -25,10 +25,25 @@ function limparCookieSessao(resposta: NextResponse): NextResponse {
   return resposta;
 }
 
-function aplicarCookieRenovado(
-  resposta: NextResponse,
+function respostaSeguindo(
+  request: NextRequest,
   cookieRenovado: string | null,
 ): NextResponse {
+  if (!cookieRenovado) {
+    return NextResponse.next();
+  }
+  request.cookies.set(NOME_COOKIE_SESSAO, cookieRenovado);
+  const resposta = NextResponse.next({ request });
+  resposta.cookies.set(NOME_COOKIE_SESSAO, cookieRenovado, opcoesCookieSessao());
+  return resposta;
+}
+
+function respostaRedirecionando(
+  request: NextRequest,
+  destino: string,
+  cookieRenovado: string | null,
+): NextResponse {
+  const resposta = NextResponse.redirect(new URL(destino, request.url));
   if (cookieRenovado) {
     resposta.cookies.set(NOME_COOKIE_SESSAO, cookieRenovado, opcoesCookieSessao());
   }
@@ -95,12 +110,11 @@ async function middlewareModoApi(request: NextRequest): Promise<NextResponse> {
     ? await avaliarSessao(conteudo)
     : ({ valido: false } as const);
 
+  const cookieRenovado = resultado.valido ? resultado.cookieRenovado : null;
+
   if (pathname === "/login") {
     if (resultado.valido) {
-      return aplicarCookieRenovado(
-        NextResponse.redirect(new URL("/dashboard", request.url)),
-        resultado.cookieRenovado,
-      );
+      return respostaRedirecionando(request, "/dashboard", cookieRenovado);
     }
     return conteudo ? limparCookieSessao(NextResponse.next()) : NextResponse.next();
   }
@@ -109,7 +123,7 @@ async function middlewareModoApi(request: NextRequest): Promise<NextResponse> {
     return limparCookieSessao(NextResponse.redirect(new URL("/login", request.url)));
   }
 
-  return aplicarCookieRenovado(NextResponse.next(), resultado.cookieRenovado);
+  return respostaSeguindo(request, cookieRenovado);
 }
 
 export async function middleware(request: NextRequest) {

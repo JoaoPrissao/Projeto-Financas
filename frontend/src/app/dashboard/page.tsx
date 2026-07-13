@@ -2,12 +2,14 @@ import Link from "next/link";
 import { CartaoKpi } from "@/components/financeiro/cartao-kpi";
 import { ListaTransacoes } from "@/components/financeiro/lista-transacoes";
 import { AppShell } from "@/components/layout/app-shell";
+import { comAuthOuLogin } from "@/lib/api/com-auth";
 import { obterDadosDashboard } from "@/lib/api/financeiro";
 import { formatarMoeda } from "@/lib/formatacao";
 
 export default async function DashboardPage() {
-  const { resumo, ultimasTransacoes, gastosPorMes, meses } =
-    await obterDadosDashboard();
+  const { resumo, ultimasTransacoes, gastosPorMes, meses } = await comAuthOuLogin(
+    () => obterDadosDashboard(),
+  );
 
   return (
     <AppShell ativo="dashboard">

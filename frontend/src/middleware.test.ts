@@ -118,6 +118,34 @@ describe("middleware em modo api", () => {
     expect(setCookie).toContain("novo-access");
   });
 
+  it("na renovacao, propaga o cookie novo para a request downstream", async () => {
+    const access = await tokenAssinado("access", -10);
+    const refresh = await tokenAssinado("refresh", 7 * 24 * 3600);
+    vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          access_token: "novo-access",
+          refresh_token: "novo-refresh",
+          token_type: "bearer",
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const req = requisicaoComCookie(
+      "/dashboard",
+      JSON.stringify({ access_token: access, refresh_token: refresh }),
+    );
+    const res = await middleware(req);
+
+    // Set-Cookie para o browser (comportamento ja existente)
+    expect(res.headers.get("set-cookie") ?? "").toContain("novo-access");
+    // Request mutada: o Server Component downstream lera o token novo
+    expect(req.cookies.get(NOME_COOKIE_SESSAO)?.value ?? "").toContain(
+      "novo-access",
+    );
+  });
+
   it("redireciona para /login e limpa o cookie quando o refresh tambem e invalido", async () => {
     const access = await tokenAssinado("access", -10);
     const refresh = await tokenAssinado("refresh", -10);

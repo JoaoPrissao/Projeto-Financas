@@ -1,13 +1,13 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { comAuthOuLogin } from "@/lib/api/com-auth";
 import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 import { TransacoesClient } from "./transacoes-client";
 
 export default async function TransacoesPage() {
   const sessao = await obterSessaoAtual();
-  const transacoes = await fonteDados.listarTransacoes(
-    { limit: 200 },
-    sessao?.access_token,
+  const transacoes = await comAuthOuLogin(() =>
+    fonteDados.listarTransacoes({ limit: 200 }, sessao?.access_token),
   );
 
   return (
