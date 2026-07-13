@@ -1,6 +1,15 @@
 import { FormularioLogin } from "@/components/auth/formulario-login";
 
-export default function LoginPage() {
+type LoginPageProps = {
+  searchParams?: Promise<{
+    sessao?: string;
+  }>;
+};
+
+export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
+  const parametros = await searchParams;
+  const sessaoExpirada = parametros?.sessao === "expirada";
+
   return (
     <main className="grid min-h-screen bg-background text-foreground lg:grid-cols-[1fr_480px]">
       <section className="hidden border-r border-border bg-sidebar p-10 lg:flex lg:flex-col lg:justify-between">
@@ -39,6 +48,11 @@ export default function LoginPage() {
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">
             Entrar na sua conta
           </h1>
+          {sessaoExpirada ? (
+            <p className="mt-4 rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-foreground">
+              Sua sessão expirou. Entre novamente.
+            </p>
+          ) : null}
           <FormularioLogin />
         </div>
       </section>
