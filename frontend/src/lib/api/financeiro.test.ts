@@ -33,9 +33,25 @@ describe("camada de dados financeiros", () => {
     expect(dados.meses).toEqual(["fev", "mar", "abr", "mai", "jun", "jul"]);
   });
 
-  it("agrega dados de relatorios a partir do mock estatico", async () => {
-    const dados = await obterDadosRelatorios();
+  it("agrega dados de relatorios a partir da fonte real", async () => {
+    const dados = await obterDadosRelatorios({
+      granularidade: "ano",
+      accessToken: ACCESS_TOKEN_TESTE,
+    });
 
+    expect(dados.evolucaoMensal).toHaveLength(12);
+    expect(dados.evolucaoMensal[11]).toMatchObject({
+      ano: 2026,
+      mes: 7,
+      receitas: 5200,
+    });
+    expect(dados.gastosPorCategoria[0]).toEqual({
+      categoria: "Moradia",
+      valor: 1650,
+      percentual: 62.6,
+      cor: "#E4A93F",
+    });
+    expect("orcamentos" in dados).toBe(false);
     expect(dados.totalDespesas).toBe(2634.55);
     expect(dados.resultadoAtual).toBe(2565.45);
     expect(dados.maiorValorMensal).toBe(5200);
