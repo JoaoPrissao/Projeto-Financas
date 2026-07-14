@@ -2,6 +2,7 @@ import {
   categoriasMock,
   contasMock,
   evolucaoMock,
+  insightsFinanceirosMock,
   orcamentosMock,
   relatorioCategoriasMock,
   transacoesMock,
@@ -131,5 +132,8 @@ export const fonteDadosMock: FonteDados = {
   },
   async listarRelatorioCategorias() {
     return relatorioCategoriasMock;
+  },
+  async listarInsights() {
+    return insightsFinanceirosMock;
   },
 };

@@ -122,3 +122,9 @@ export type RelatorioCategoria = {
   total: number;
   quantidade: number;
 };
+
+export type InsightFinanceiro = {
+  titulo: string;
+  descricao: string;
+  tom: "ambar" | "positivo" | "negativo";
+};

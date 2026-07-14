@@ -5,6 +5,7 @@ import type {
   CredenciaisLogin,
   CredenciaisSignup,
   EvolucaoMensal,
+  InsightFinanceiro,
   NovaConta,
   NovaTransacao,
   NovoOrcamento,
@@ -171,6 +172,11 @@ export const fonteDadosApi: FonteDados = {
         ano: params.ano,
         mes: params.mes,
       },
+    });
+  },
+  async listarInsights(accessToken) {
+    return fetchJson<InsightFinanceiro[]>("/relatorios/insights", {
+      accessToken,
     });
   },
 };
