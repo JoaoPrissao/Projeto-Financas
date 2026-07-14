@@ -1,14 +1,11 @@
 import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 import { calcularResumo } from "@/lib/formatacao";
-import {
-  insightsFinanceirosMock,
-  type GastoPorCategoria,
-  type InsightFinanceiro,
-} from "@/lib/relatorios-mock";
+import type { GastoPorCategoria } from "@/lib/relatorios-mock";
 import type {
   EvolucaoMensal,
   GranularidadeRelatorio,
+  InsightFinanceiro,
   Orcamento,
   ResumoFinanceiro,
   Transacao,
@@ -74,9 +71,10 @@ export async function obterDadosRelatorios(
   const accessToken = await resolverAccessToken(opcoes);
   const granularidade = opcoes?.granularidade ?? "mes";
 
-  const [evolucao, categorias] = await Promise.all([
+  const [evolucao, categorias, insights] = await Promise.all([
     fonteDados.listarEvolucao(accessToken),
     fonteDados.listarRelatorioCategorias({ granularidade }, accessToken),
+    fonteDados.listarInsights(accessToken),
   ]);
 
   const despesas = categorias.filter((categoria) => categoria.tipo === "despesa");
@@ -102,7 +100,7 @@ export async function obterDadosRelatorios(
   return {
     evolucaoMensal: evolucao,
     gastosPorCategoria,
-    insightsFinanceiros: insightsFinanceirosMock,
+    insightsFinanceiros: insights,
     totalDespesas: arredondarCentavos(totalDespesas),
     resultadoAtual: mesAtual
       ? arredondarCentavos(mesAtual.receitas - mesAtual.despesas)
