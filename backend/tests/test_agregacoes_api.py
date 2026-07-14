@@ -430,3 +430,85 @@ async def test_relatorios_isola_por_tenant(client, usuario, admin_engine):
     )
     resp = await client.get("/api/v1/relatorios", headers=usuario["headers"])
     assert resp.json() == []
+
+
+async def test_relatorios_inclui_cor_da_categoria(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Alimentação")
+    async with admin_engine.begin() as c:
+        cor = (
+            await c.execute(
+                text("SELECT cor FROM categorias WHERE id = :id"), {"id": cat_id}
+            )
+        ).scalar()
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 50,
+        _dia_seguro(0), "Mercado", categoria_id=cat_id,
+    )
+    resp = await client.get("/api/v1/relatorios", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    linha = resp.json()[0]
+    assert linha["categoria"] == "Alimentação"
+    assert linha["cor"] == cor  # pode ser None se a categoria não tiver cor; casa com o banco
+
+
+async def test_relatorios_granularidade_trimestre(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Lazer")
+    # Q2/2020: abril e maio entram; agosto (Q3) não
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 40,
+        date(2020, 4, 10), "Abril", categoria_id=cat_id,
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 60,
+        date(2020, 5, 10), "Maio", categoria_id=cat_id,
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 999,
+        date(2020, 8, 10), "Agosto", categoria_id=cat_id,
+    )
+    resp = await client.get(
+        "/api/v1/relatorios?granularidade=trimestre&ano=2020&mes=5",
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert len(body) == 1
+    assert body[0]["categoria"] == "Lazer"
+    assert body[0]["total"] == 100.0  # 40 + 60, sem o agosto
+    assert body[0]["quantidade"] == 2
+
+
+async def test_relatorios_granularidade_ano(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Transporte")
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 30,
+        date(2020, 2, 10), "Fev", categoria_id=cat_id,
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 70,
+        date(2020, 11, 10), "Nov", categoria_id=cat_id,
+    )
+    # ano diferente -> não entra
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 999,
+        date(2019, 6, 10), "2019", categoria_id=cat_id,
+    )
+    resp = await client.get(
+        "/api/v1/relatorios?granularidade=ano&ano=2020",
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert len(body) == 1
+    assert body[0]["total"] == 100.0  # 30 + 70
+    assert body[0]["quantidade"] == 2
+
+
+async def test_relatorios_granularidade_invalida_retorna_422(client, usuario):
+    resp = await client.get(
+        "/api/v1/relatorios?granularidade=semana", headers=usuario["headers"]
+    )
+    assert resp.status_code == 422

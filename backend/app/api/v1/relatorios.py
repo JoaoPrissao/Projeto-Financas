@@ -7,6 +7,7 @@ categoria, sempre excluindo transferência.
 """
 
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
@@ -21,29 +22,46 @@ router = APIRouter()
 @router.get("", response_model=list[RelatorioCategoriaResponse])
 async def listar_relatorios(
     db: AsyncSession = Depends(get_db_com_tenant),
+    granularidade: Literal["mes", "trimestre", "ano"] = "mes",
     ano: int = Query(default_factory=lambda: date.today().year),
     mes: int = Query(default_factory=lambda: date.today().month, ge=1, le=12),
 ):
     """Total (soma de valor) e quantidade de transações por categoria+tipo no
-    período. `categoria=null` agrupa transações sem categoria vinculada.
+    período. `granularidade`: mes (ano+mes), trimestre (o trimestre que contém
+    `mes`), ano (ano inteiro). `categoria=null` agrupa transações sem categoria.
     Exclui sempre tipo='transferencia'."""
+    filtros = {"ano": ano}
+    if granularidade == "mes":
+        periodo = (
+            "EXTRACT(YEAR FROM t.data) = :ano AND EXTRACT(MONTH FROM t.data) = :mes"
+        )
+        filtros["mes"] = mes
+    elif granularidade == "trimestre":
+        periodo = (
+            "EXTRACT(YEAR FROM t.data) = :ano "
+            "AND EXTRACT(QUARTER FROM t.data) = :trimestre"
+        )
+        filtros["trimestre"] = (mes - 1) // 3 + 1
+    else:  # ano
+        periodo = "EXTRACT(YEAR FROM t.data) = :ano"
+
     res = await db.execute(
         text(
-            "SELECT cat.nome AS categoria, t.tipo AS tipo, "
+            "SELECT cat.nome AS categoria, cat.cor AS cor, t.tipo AS tipo, "
             "       SUM(t.valor) AS total, COUNT(*) AS quantidade "
             "FROM transacoes t "
             "LEFT JOIN categorias cat ON cat.id = t.categoria_id "
             "WHERE t.tipo != 'transferencia' "
-            "  AND EXTRACT(YEAR FROM t.data) = :ano "
-            "  AND EXTRACT(MONTH FROM t.data) = :mes "
-            "GROUP BY cat.nome, t.tipo "
+            f"  AND {periodo} "
+            "GROUP BY cat.nome, cat.cor, t.tipo "
             "ORDER BY t.tipo, total DESC"
         ),
-        {"ano": ano, "mes": mes},
+        filtros,
     )
     return [
         {
             "categoria": row.categoria,
+            "cor": row.cor,
             "tipo": row.tipo,
             "total": float(row.total),
             "quantidade": row.quantidade,
