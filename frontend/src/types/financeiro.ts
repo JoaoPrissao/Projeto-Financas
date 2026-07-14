@@ -85,3 +85,23 @@ export type ResumoFinanceiro = {
   resultado: number;
   quantidade: number;
 };
+
+export type StatusOrcamento = "ok" | "alerta" | "estourado";
+
+export type Orcamento = {
+  id: string;
+  nome: string;
+  categoria: string;
+  limite: number;
+  usado: number;
+  disponivel: number;
+  percentual: number;
+  status: StatusOrcamento;
+};
+
+export type NovoOrcamento = {
+  categoria: string;
+  ano: number;
+  mes: number;
+  limite: number;
+};

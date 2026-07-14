@@ -1,6 +1,7 @@
 import {
   categoriasMock,
   contasMock,
+  orcamentosMock,
   transacoesMock,
   usuarioMock,
 } from "@/lib/dados-mock";
@@ -106,6 +107,21 @@ export const fonteDadosMock: FonteDados = {
       dia_fechamento: dados.dia_fechamento ?? null,
       dia_vencimento: dados.dia_vencimento ?? null,
       ativo: true,
+    };
+  },
+  async listarOrcamentos() {
+    return orcamentosMock;
+  },
+  async criarOrcamento(dados) {
+    return {
+      id: criarIdMock("orcamento"),
+      nome: dados.categoria,
+      categoria: dados.categoria,
+      limite: dados.limite,
+      usado: 0,
+      disponivel: dados.limite,
+      percentual: 0,
+      status: "ok",
     };
   },
 };

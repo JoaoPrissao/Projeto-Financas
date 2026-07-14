@@ -79,6 +79,41 @@ describe("fonteDadosMock", () => {
     const contas = await fonteDadosMock.listarContas();
     expect(contas.some((item) => item.id === conta.id)).toBe(false);
   });
+
+  it("lista orcamentos mock na forma do backend", async () => {
+    const orcamentos = await fonteDadosMock.listarOrcamentos();
+
+    expect(orcamentos).toHaveLength(4);
+    expect(orcamentos[0]).toMatchObject({
+      categoria: "Moradia",
+      limite: 3000,
+      usado: 2400,
+      status: "alerta",
+    });
+  });
+
+  it("simula criacao de orcamento sem persistir na listagem mock", async () => {
+    const orcamento = await fonteDadosMock.criarOrcamento({
+      categoria: "Lazer",
+      ano: 2026,
+      mes: 7,
+      limite: 400,
+    });
+
+    expect(orcamento).toMatchObject({
+      categoria: "Lazer",
+      nome: "Lazer",
+      limite: 400,
+      usado: 0,
+      disponivel: 400,
+      percentual: 0,
+      status: "ok",
+    });
+    expect(orcamento.id).toEqual(expect.any(String));
+
+    const orcamentos = await fonteDadosMock.listarOrcamentos();
+    expect(orcamentos.some((item) => item.id === orcamento.id)).toBe(false);
+  });
 });
 
 describe("selecao da fonte de dados", () => {
@@ -221,6 +256,61 @@ describe("fetchJson via fonteDadosApi", () => {
           limite: 3000,
           dia_fechamento: 8,
           dia_vencimento: 15,
+        }),
+        headers: expect.objectContaining({
+          Authorization: "Bearer token-api",
+          "Content-Type": "application/json",
+        }),
+      }),
+    );
+  });
+
+  it("busca GET /orcamentos com o token da sessao", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify([]), { status: 200 }),
+    );
+
+    await fonteDadosApi.listarOrcamentos("token-api");
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/orcamentos",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer token-api" }),
+      }),
+    );
+  });
+
+  it("envia POST /orcamentos com token e corpo do novo orcamento", async () => {
+    const resposta = {
+      id: "orc-nova",
+      nome: "Lazer",
+      categoria: "Lazer",
+      limite: 400,
+      usado: 0,
+      disponivel: 400,
+      percentual: 0,
+      status: "ok",
+    };
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(resposta), { status: 201 }),
+    );
+
+    await expect(
+      fonteDadosApi.criarOrcamento(
+        { categoria: "Lazer", ano: 2026, mes: 7, limite: 400 },
+        "token-api",
+      ),
+    ).resolves.toEqual(resposta);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/orcamentos",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          categoria: "Lazer",
+          ano: 2026,
+          mes: 7,
+          limite: 400,
         }),
         headers: expect.objectContaining({
           Authorization: "Bearer token-api",
