@@ -188,15 +188,28 @@ class OrcamentoCreate(BaseModel):
 
 class RelatorioCategoriaResponse(BaseModel):
     """GET /relatorios — total gasto/recebido por categoria num período
-    (ano/mes, default mês corrente). Sempre exclui tipo='transferencia'.
-    `categoria=None` agrupa transações sem categoria vinculada."""
+    (granularidade mes/trimestre/ano). Sempre exclui tipo='transferencia'.
+    `categoria=None` agrupa transações sem categoria vinculada. `cor` é a cor
+    da categoria vinculada (None quando sem categoria ou sem cor)."""
 
     model_config = ConfigDict(from_attributes=True)
 
     categoria: str | None
+    cor: str | None
     tipo: Literal["despesa", "receita"]
     total: float
     quantidade: int
+
+
+class EvolucaoMensalResponse(BaseModel):
+    """GET /relatorios/evolucao — série dos últimos 12 meses (mês corrente −11
+    até o corrente). Receitas e despesas somadas por mês; transferência
+    excluída. Meses sem transação vêm com 0."""
+
+    ano: int
+    mes: int
+    receitas: float
+    despesas: float
 
 
 class TagResponse(BaseModel):

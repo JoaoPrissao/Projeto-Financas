@@ -1,7 +1,9 @@
 import type {
   Categoria,
   Conta,
+  EvolucaoMensal,
   Orcamento,
+  RelatorioCategoria,
   Transacao,
   Usuario,
 } from "@/types/financeiro";
@@ -199,5 +201,58 @@ export const orcamentosMock: Orcamento[] = [
     disponivel: 210,
     percentual: 30,
     status: "ok",
+  },
+];
+
+export const evolucaoMock: EvolucaoMensal[] = [
+  { ano: 2025, mes: 8, receitas: 4800, despesas: 2900 },
+  { ano: 2025, mes: 9, receitas: 4950, despesas: 3100 },
+  { ano: 2025, mes: 10, receitas: 5000, despesas: 2750 },
+  { ano: 2025, mes: 11, receitas: 5100, despesas: 3300 },
+  { ano: 2025, mes: 12, receitas: 5200, despesas: 3900 },
+  { ano: 2026, mes: 1, receitas: 4800, despesas: 3050 },
+  { ano: 2026, mes: 2, receitas: 4800, despesas: 2920 },
+  { ano: 2026, mes: 3, receitas: 5100, despesas: 3180 },
+  { ano: 2026, mes: 4, receitas: 5200, despesas: 2840 },
+  { ano: 2026, mes: 5, receitas: 5200, despesas: 3560 },
+  { ano: 2026, mes: 6, receitas: 5200, despesas: 3020 },
+  { ano: 2026, mes: 7, receitas: 5200, despesas: 2634.55 },
+];
+
+export const relatorioCategoriasMock: RelatorioCategoria[] = [
+  {
+    categoria: "Moradia",
+    cor: "#E4A93F",
+    tipo: "despesa",
+    total: 1650,
+    quantidade: 1,
+  },
+  {
+    categoria: "Alimentacao",
+    cor: "#63B584",
+    tipo: "despesa",
+    total: 684.75,
+    quantidade: 3,
+  },
+  {
+    categoria: "Mobilidade",
+    cor: "#DE7160",
+    tipo: "despesa",
+    total: 219.9,
+    quantidade: 2,
+  },
+  {
+    categoria: "Servicos",
+    cor: "#8D8F94",
+    tipo: "despesa",
+    total: 79.9,
+    quantidade: 1,
+  },
+  {
+    categoria: "Renda",
+    cor: "#63B584",
+    tipo: "receita",
+    total: 5200,
+    quantidade: 1,
   },
 ];

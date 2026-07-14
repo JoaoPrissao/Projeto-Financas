@@ -92,6 +92,24 @@ describe("fonteDadosMock", () => {
     });
   });
 
+  it("lista evolucao mock com 12 meses", async () => {
+    const evolucao = await fonteDadosMock.listarEvolucao();
+
+    expect(evolucao).toHaveLength(12);
+    expect(evolucao[11]).toMatchObject({ ano: 2026, mes: 7, receitas: 5200 });
+  });
+
+  it("lista relatorio de categorias mock (ignora granularidade)", async () => {
+    const cats = await fonteDadosMock.listarRelatorioCategorias({
+      granularidade: "ano",
+    });
+
+    expect(
+      cats.some((c) => c.categoria === "Moradia" && c.tipo === "despesa"),
+    ).toBe(true);
+    expect(cats.every((c) => "cor" in c)).toBe(true);
+  });
+
   it("simula criacao de orcamento sem persistir na listagem mock", async () => {
     const orcamento = await fonteDadosMock.criarOrcamento({
       categoria: "Lazer",
@@ -318,6 +336,38 @@ describe("fetchJson via fonteDadosApi", () => {
         }),
       }),
     );
+  });
+
+  it("busca GET /relatorios/evolucao com o token", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify([]), { status: 200 }),
+    );
+
+    await fonteDadosApi.listarEvolucao("token-api");
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/relatorios/evolucao",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer token-api" }),
+      }),
+    );
+  });
+
+  it("busca GET /relatorios com granularidade e ancora", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify([]), { status: 200 }),
+    );
+
+    await fonteDadosApi.listarRelatorioCategorias(
+      { granularidade: "trimestre", ano: 2026, mes: 7 },
+      "token-api",
+    );
+
+    const url = fetchSpy.mock.calls[0]?.[0] as string;
+    expect(url).toContain("/api/v1/relatorios?");
+    expect(url).toContain("granularidade=trimestre");
+    expect(url).toContain("ano=2026");
+    expect(url).toContain("mes=7");
   });
 
   it("passa um AbortSignal para o fetch (timeout configurado)", async () => {

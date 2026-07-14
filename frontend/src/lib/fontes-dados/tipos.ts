@@ -4,10 +4,13 @@ import type {
   Conta,
   CredenciaisLogin,
   CredenciaisSignup,
+  EvolucaoMensal,
+  GranularidadeRelatorio,
   NovaConta,
   NovaTransacao,
   NovoOrcamento,
   Orcamento,
+  RelatorioCategoria,
   TipoTransacao,
   Transacao,
   Usuario,
@@ -26,6 +29,12 @@ export type FiltrosListagemTransacoes = {
 export type SessaoAutenticada = {
   tokens: AuthTokens;
   usuario: Usuario;
+};
+
+export type ParametrosRelatorio = {
+  granularidade: GranularidadeRelatorio;
+  ano?: number;
+  mes?: number;
 };
 
 export type FonteDados = {
@@ -49,4 +58,9 @@ export type FonteDados = {
     dados: NovoOrcamento,
     accessToken?: string,
   ) => Promise<Orcamento>;
+  listarEvolucao: (accessToken?: string) => Promise<EvolucaoMensal[]>;
+  listarRelatorioCategorias: (
+    params: ParametrosRelatorio,
+    accessToken?: string,
+  ) => Promise<RelatorioCategoria[]>;
 };

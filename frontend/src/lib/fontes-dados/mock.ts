@@ -1,7 +1,9 @@
 import {
   categoriasMock,
   contasMock,
+  evolucaoMock,
   orcamentosMock,
+  relatorioCategoriasMock,
   transacoesMock,
   usuarioMock,
 } from "@/lib/dados-mock";
@@ -123,5 +125,11 @@ export const fonteDadosMock: FonteDados = {
       percentual: 0,
       status: "ok",
     };
+  },
+  async listarEvolucao() {
+    return evolucaoMock;
+  },
+  async listarRelatorioCategorias() {
+    return relatorioCategoriasMock;
   },
 };

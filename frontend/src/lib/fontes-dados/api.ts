@@ -4,10 +4,12 @@ import type {
   Conta,
   CredenciaisLogin,
   CredenciaisSignup,
+  EvolucaoMensal,
   NovaConta,
   NovaTransacao,
   NovoOrcamento,
   Orcamento,
+  RelatorioCategoria,
   Transacao,
   Usuario,
 } from "@/types/financeiro";
@@ -15,6 +17,7 @@ import type {
   FiltrosListagemTransacoes,
   FonteDados,
   ModoFonteDados,
+  ParametrosRelatorio,
   SessaoAutenticada,
 } from "./tipos";
 
@@ -153,6 +156,21 @@ export const fonteDadosApi: FonteDados = {
       method: "POST",
       body: JSON.stringify(dados),
       accessToken,
+    });
+  },
+  async listarEvolucao(accessToken) {
+    return fetchJson<EvolucaoMensal[]>("/relatorios/evolucao", {
+      accessToken,
+    });
+  },
+  async listarRelatorioCategorias(params: ParametrosRelatorio, accessToken) {
+    return fetchJson<RelatorioCategoria[]>("/relatorios", {
+      accessToken,
+      parametros: {
+        granularidade: params.granularidade,
+        ano: params.ano,
+        mes: params.mes,
+      },
     });
   },
 };

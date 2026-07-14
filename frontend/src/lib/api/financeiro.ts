@@ -2,16 +2,17 @@ import { obterSessaoAtual } from "@/lib/auth/sessao";
 import { fonteDados } from "@/lib/fontes-dados";
 import { calcularResumo } from "@/lib/formatacao";
 import {
-  evolucaoMensalMock,
-  gastosPorCategoriaMock,
   insightsFinanceirosMock,
-  orcamentosMock,
-  type EvolucaoMensal,
   type GastoPorCategoria,
   type InsightFinanceiro,
-  type OrcamentoMock,
 } from "@/lib/relatorios-mock";
-import type { Orcamento, ResumoFinanceiro, Transacao } from "@/types/financeiro";
+import type {
+  EvolucaoMensal,
+  GranularidadeRelatorio,
+  Orcamento,
+  ResumoFinanceiro,
+  Transacao,
+} from "@/types/financeiro";
 
 type OpcoesFonte = {
   accessToken?: string;
@@ -27,10 +28,8 @@ export type DadosDashboard = {
 export type DadosRelatorios = {
   evolucaoMensal: EvolucaoMensal[];
   gastosPorCategoria: GastoPorCategoria[];
-  orcamentos: OrcamentoMock[];
   insightsFinanceiros: InsightFinanceiro[];
   totalDespesas: number;
-  mesAtual: EvolucaoMensal | undefined;
   resultadoAtual: number;
   maiorValorMensal: number;
 };
@@ -69,26 +68,46 @@ export async function obterDadosDashboard(
   };
 }
 
-export async function obterDadosRelatorios(): Promise<DadosRelatorios> {
-  const totalDespesas = gastosPorCategoriaMock.reduce(
-    (total, item) => total + item.valor,
+export async function obterDadosRelatorios(
+  opcoes?: OpcoesFonte & { granularidade?: GranularidadeRelatorio },
+): Promise<DadosRelatorios> {
+  const accessToken = await resolverAccessToken(opcoes);
+  const granularidade = opcoes?.granularidade ?? "mes";
+
+  const [evolucao, categorias] = await Promise.all([
+    fonteDados.listarEvolucao(accessToken),
+    fonteDados.listarRelatorioCategorias({ granularidade }, accessToken),
+  ]);
+
+  const despesas = categorias.filter((categoria) => categoria.tipo === "despesa");
+  const totalDespesas = despesas.reduce(
+    (total, categoria) => total + categoria.total,
     0,
   );
-  const mesAtual = evolucaoMensalMock.at(-1);
+  const gastosPorCategoria: GastoPorCategoria[] = despesas.map((categoria) => ({
+    categoria: categoria.categoria ?? "Sem categoria",
+    valor: arredondarCentavos(categoria.total),
+    percentual:
+      totalDespesas > 0
+        ? Math.round((categoria.total / totalDespesas) * 1000) / 10
+        : 0,
+    cor: categoria.cor ?? "#8D8F94",
+  }));
+  const mesAtual = evolucao.at(-1);
+  const maiorValorMensal = Math.max(
+    1,
+    ...evolucao.flatMap((item) => [item.receitas, item.despesas]),
+  );
 
   return {
-    evolucaoMensal: evolucaoMensalMock,
-    gastosPorCategoria: gastosPorCategoriaMock,
-    orcamentos: orcamentosMock,
+    evolucaoMensal: evolucao,
+    gastosPorCategoria,
     insightsFinanceiros: insightsFinanceirosMock,
     totalDespesas: arredondarCentavos(totalDespesas),
-    mesAtual,
     resultadoAtual: mesAtual
       ? arredondarCentavos(mesAtual.receitas - mesAtual.despesas)
       : 0,
-    maiorValorMensal: Math.max(
-      ...evolucaoMensalMock.flatMap((item) => [item.receitas, item.despesas]),
-    ),
+    maiorValorMensal,
   };
 }
 

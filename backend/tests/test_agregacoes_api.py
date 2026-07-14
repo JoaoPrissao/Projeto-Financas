@@ -430,3 +430,162 @@ async def test_relatorios_isola_por_tenant(client, usuario, admin_engine):
     )
     resp = await client.get("/api/v1/relatorios", headers=usuario["headers"])
     assert resp.json() == []
+
+
+async def test_relatorios_inclui_cor_da_categoria(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Alimentação")
+    async with admin_engine.begin() as c:
+        cor = (
+            await c.execute(
+                text("SELECT cor FROM categorias WHERE id = :id"), {"id": cat_id}
+            )
+        ).scalar()
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 50,
+        _dia_seguro(0), "Mercado", categoria_id=cat_id,
+    )
+    resp = await client.get("/api/v1/relatorios", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    linha = resp.json()[0]
+    assert linha["categoria"] == "Alimentação"
+    assert linha["cor"] == cor  # pode ser None se a categoria não tiver cor; casa com o banco
+
+
+async def test_relatorios_granularidade_trimestre(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Lazer")
+    # Q2/2020: abril e maio entram; agosto (Q3) não
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 40,
+        date(2020, 4, 10), "Abril", categoria_id=cat_id,
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 60,
+        date(2020, 5, 10), "Maio", categoria_id=cat_id,
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 999,
+        date(2020, 8, 10), "Agosto", categoria_id=cat_id,
+    )
+    resp = await client.get(
+        "/api/v1/relatorios?granularidade=trimestre&ano=2020&mes=5",
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert len(body) == 1
+    assert body[0]["categoria"] == "Lazer"
+    assert body[0]["total"] == 100.0  # 40 + 60, sem o agosto
+    assert body[0]["quantidade"] == 2
+
+
+async def test_relatorios_granularidade_ano(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_id = await _categoria_despesa(admin_engine, "Transporte")
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 30,
+        date(2020, 2, 10), "Fev", categoria_id=cat_id,
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 70,
+        date(2020, 11, 10), "Nov", categoria_id=cat_id,
+    )
+    # ano diferente -> não entra
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 999,
+        date(2019, 6, 10), "2019", categoria_id=cat_id,
+    )
+    resp = await client.get(
+        "/api/v1/relatorios?granularidade=ano&ano=2020",
+        headers=usuario["headers"],
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert len(body) == 1
+    assert body[0]["total"] == 100.0  # 30 + 70
+    assert body[0]["quantidade"] == 2
+
+
+async def test_relatorios_granularidade_invalida_retorna_422(client, usuario):
+    resp = await client.get(
+        "/api/v1/relatorios?granularidade=semana", headers=usuario["headers"]
+    )
+    assert resp.status_code == 422
+
+
+# ─── GET /relatorios/evolucao ──────────────────
+async def test_evolucao_retorna_12_meses_ordenados(client, usuario):
+    resp = await client.get("/api/v1/relatorios/evolucao", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert len(body) == 12
+    # ordenado do mais antigo ao mais recente; último é o mês corrente
+    hoje = date.today()
+    assert body[-1]["ano"] == hoje.year
+    assert body[-1]["mes"] == hoje.month
+    # sem transações -> tudo zero
+    assert all(item["receitas"] == 0.0 and item["despesas"] == 0.0 for item in body)
+
+
+async def test_evolucao_agrega_por_mes_e_tipo(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    # mês corrente: receita 1000 + despesa 300
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "receita", 1000,
+        _dia_seguro(0), "Salario",
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 300,
+        _dia_seguro(0), "Mercado",
+    )
+    # mês passado (dentro da janela): despesa 200
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 200,
+        _dia_seguro(-1), "Mes passado",
+    )
+    # 12 meses atrás (fora da janela de 12): não deve aparecer
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 999,
+        _dia_seguro(-12), "Fora da janela",
+    )
+    # transferência no mês corrente: nunca entra
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text(
+                "INSERT INTO transacoes "
+                "(tenant_id, conta_id, tipo, sentido, valor, data, descricao) "
+                "VALUES (:t, :c, 'transferencia', 'saida', 500, :data, 'Transf')"
+            ),
+            {"t": usuario["tenant_id"], "c": conta, "data": _dia_seguro(0)},
+        )
+
+    resp = await client.get("/api/v1/relatorios/evolucao", headers=usuario["headers"])
+    body = resp.json()
+    assert len(body) == 12
+    corrente = body[-1]
+    assert corrente["receitas"] == 1000.0
+    assert corrente["despesas"] == 300.0  # transferência excluída
+    passado = body[-2]
+    assert passado["despesas"] == 200.0
+    assert passado["receitas"] == 0.0
+    # a transação de 12 meses atrás caiu fora da janela: soma total de despesas nos 12 meses
+    total_despesas = sum(item["despesas"] for item in body)
+    assert total_despesas == 500.0  # 300 + 200, sem o 999
+
+
+async def test_evolucao_isola_por_tenant(client, usuario, admin_engine):
+    outro = uuid.uuid4()
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text("INSERT INTO tenants (id, nome) VALUES (:t, 'Outro')"),
+            {"t": outro},
+        )
+    conta_alheia = await _cria_conta(admin_engine, outro, "Conta Alheia")
+    await _insere_transacao(
+        admin_engine, outro, conta_alheia, "receita", 5000,
+        _dia_seguro(0), "Alheia",
+    )
+    resp = await client.get("/api/v1/relatorios/evolucao", headers=usuario["headers"])
+    body = resp.json()
+    assert all(item["receitas"] == 0.0 for item in body)
