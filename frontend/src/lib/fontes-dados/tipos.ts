@@ -6,6 +6,8 @@ import type {
   CredenciaisSignup,
   NovaConta,
   NovaTransacao,
+  NovoOrcamento,
+  Orcamento,
   TipoTransacao,
   Transacao,
   Usuario,
@@ -42,4 +44,9 @@ export type FonteDados = {
     accessToken?: string,
   ) => Promise<Transacao>;
   criarConta: (dados: NovaConta, accessToken?: string) => Promise<Conta>;
+  listarOrcamentos: (accessToken?: string) => Promise<Orcamento[]>;
+  criarOrcamento: (
+    dados: NovoOrcamento,
+    accessToken?: string,
+  ) => Promise<Orcamento>;
 };

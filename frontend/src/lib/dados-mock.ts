@@ -1,4 +1,10 @@
-import type { Categoria, Conta, Transacao, Usuario } from "@/types/financeiro";
+import type {
+  Categoria,
+  Conta,
+  Orcamento,
+  Transacao,
+  Usuario,
+} from "@/types/financeiro";
 
 export const usuarioMock: Usuario = {
   id: "u1",
@@ -150,5 +156,48 @@ export const transacoesMock: Transacao[] = [
     data: "2026-07-09",
     categoria_id: null,
     conta_id: "conta-corrente",
+  },
+];
+
+export const orcamentosMock: Orcamento[] = [
+  {
+    id: "orc-moradia",
+    nome: "Moradia",
+    categoria: "Moradia",
+    limite: 3000,
+    usado: 2400,
+    disponivel: 600,
+    percentual: 80,
+    status: "alerta",
+  },
+  {
+    id: "orc-alimentacao",
+    nome: "Alimentacao",
+    categoria: "Alimentacao",
+    limite: 1200,
+    usado: 600,
+    disponivel: 600,
+    percentual: 50,
+    status: "ok",
+  },
+  {
+    id: "orc-mobilidade",
+    nome: "Mobilidade",
+    categoria: "Mobilidade",
+    limite: 500,
+    usado: 550,
+    disponivel: -50,
+    percentual: 110,
+    status: "estourado",
+  },
+  {
+    id: "orc-servicos",
+    nome: "Servicos",
+    categoria: "Servicos",
+    limite: 300,
+    usado: 90,
+    disponivel: 210,
+    percentual: 30,
+    status: "ok",
   },
 ];

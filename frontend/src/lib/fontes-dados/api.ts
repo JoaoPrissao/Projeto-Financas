@@ -6,6 +6,8 @@ import type {
   CredenciaisSignup,
   NovaConta,
   NovaTransacao,
+  NovoOrcamento,
+  Orcamento,
   Transacao,
   Usuario,
 } from "@/types/financeiro";
@@ -138,6 +140,16 @@ export const fonteDadosApi: FonteDados = {
   },
   async criarConta(dados: NovaConta, accessToken) {
     return fetchJson<Conta>("/contas", {
+      method: "POST",
+      body: JSON.stringify(dados),
+      accessToken,
+    });
+  },
+  async listarOrcamentos(accessToken) {
+    return fetchJson<Orcamento[]>("/orcamentos", { accessToken });
+  },
+  async criarOrcamento(dados: NovoOrcamento, accessToken) {
+    return fetchJson<Orcamento>("/orcamentos", {
       method: "POST",
       body: JSON.stringify(dados),
       accessToken,

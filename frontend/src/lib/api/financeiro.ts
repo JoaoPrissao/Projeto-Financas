@@ -11,11 +11,7 @@ import {
   type InsightFinanceiro,
   type OrcamentoMock,
 } from "@/lib/relatorios-mock";
-import {
-  orcamentosDetalhadosMock,
-  type OrcamentoDetalhadoMock,
-} from "@/lib/orcamentos-mock";
-import type { ResumoFinanceiro, Transacao } from "@/types/financeiro";
+import type { Orcamento, ResumoFinanceiro, Transacao } from "@/types/financeiro";
 
 type OpcoesFonte = {
   accessToken?: string;
@@ -40,7 +36,7 @@ export type DadosRelatorios = {
 };
 
 export type DadosOrcamentos = {
-  orcamentos: OrcamentoDetalhadoMock[];
+  orcamentos: Orcamento[];
   limiteTotal: number;
   usadoTotal: number;
   disponivelTotal: number;
@@ -96,22 +92,27 @@ export async function obterDadosRelatorios(): Promise<DadosRelatorios> {
   };
 }
 
-export async function obterDadosOrcamentos(): Promise<DadosOrcamentos> {
-  const limiteTotal = orcamentosDetalhadosMock.reduce(
+export async function obterDadosOrcamentos(
+  opcoes?: OpcoesFonte,
+): Promise<DadosOrcamentos> {
+  const accessToken = await resolverAccessToken(opcoes);
+  const orcamentos = await fonteDados.listarOrcamentos(accessToken);
+
+  const limiteTotal = orcamentos.reduce(
     (total, orcamento) => total + orcamento.limite,
     0,
   );
-  const usadoTotal = orcamentosDetalhadosMock.reduce(
+  const usadoTotal = orcamentos.reduce(
     (total, orcamento) => total + orcamento.usado,
     0,
   );
-  const disponivelTotal = limiteTotal - usadoTotal;
 
   return {
-    orcamentos: orcamentosDetalhadosMock,
-    limiteTotal,
+    orcamentos,
+    limiteTotal: arredondarCentavos(limiteTotal),
     usadoTotal: arredondarCentavos(usadoTotal),
-    disponivelTotal: arredondarCentavos(Math.max(disponivelTotal, 0)),
-    percentualTotal: Math.round((usadoTotal / limiteTotal) * 100),
+    disponivelTotal: arredondarCentavos(limiteTotal - usadoTotal),
+    percentualTotal:
+      limiteTotal > 0 ? Math.round((usadoTotal / limiteTotal) * 100) : 0,
   };
 }
