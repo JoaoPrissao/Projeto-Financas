@@ -589,3 +589,104 @@ async def test_evolucao_isola_por_tenant(client, usuario, admin_engine):
     resp = await client.get("/api/v1/relatorios/evolucao", headers=usuario["headers"])
     body = resp.json()
     assert all(item["receitas"] == 0.0 for item in body)
+
+
+# ─── GET /relatorios/insights ──────────────────
+async def test_insights_resultado_positivo_e_categoria(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat_mor = await _categoria_despesa(admin_engine, "Moradia")
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "receita", 1000,
+        _dia_seguro(0), "Salario",
+    )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 300,
+        _dia_seguro(0), "Aluguel", categoria_id=cat_mor,
+    )
+    resp = await client.get("/api/v1/relatorios/insights", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    titulos = [i["titulo"] for i in body]
+    assert "Resultado positivo" in titulos
+    resultado = next(i for i in body if i["titulo"] == "Resultado positivo")
+    assert "700" in resultado["descricao"]
+    assert resultado["tom"] == "positivo"
+    # categoria dominante (Moradia = 100% das despesas)
+    assert any("Moradia" in i["titulo"] and i["tom"] == "ambar" for i in body)
+
+
+async def test_insights_resultado_negativo(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 500,
+        _dia_seguro(0), "Gasto",
+    )
+    resp = await client.get("/api/v1/relatorios/insights", headers=usuario["headers"])
+    body = resp.json()
+    neg = next(i for i in body if i["titulo"] == "Resultado negativo")
+    assert neg["tom"] == "negativo"
+    assert "500" in neg["descricao"] and "déficit" in neg["descricao"]
+
+
+async def test_insights_comparacao_mes_anterior_alta(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    # mes anterior: 200 em despesas
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 200,
+        _dia_seguro(-1), "Mes passado",
+    )
+    # mes atual: 300 -> 50% acima
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 300,
+        _dia_seguro(0), "Mes atual",
+    )
+    resp = await client.get("/api/v1/relatorios/insights", headers=usuario["headers"])
+    body = resp.json()
+    alta = next(i for i in body if i["titulo"] == "Despesas em alta")
+    assert "50%" in alta["descricao"]
+    assert alta["tom"] == "ambar"
+
+
+async def test_insights_orcamento_estourado(client, usuario, admin_engine):
+    conta = await _cria_conta(admin_engine, usuario["tenant_id"])
+    cat = await _categoria_despesa(admin_engine, "Lazer")
+    hoje = date.today()
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text(
+                "INSERT INTO orcamentos (tenant_id, categoria_id, ano, mes, valor_limite) "
+                "VALUES (:t, :cat, :ano, :mes, 100)"
+            ),
+            {"t": usuario["tenant_id"], "cat": cat, "ano": hoje.year, "mes": hoje.month},
+        )
+    await _insere_transacao(
+        admin_engine, usuario["tenant_id"], conta, "despesa", 150,
+        _dia_seguro(0), "Estouro", categoria_id=cat,
+    )
+    resp = await client.get("/api/v1/relatorios/insights", headers=usuario["headers"])
+    body = resp.json()
+    orc = next(i for i in body if i["titulo"] == "Orçamento estourado")
+    assert "Lazer" in orc["descricao"]
+    assert "150%" in orc["descricao"]
+    assert orc["tom"] == "negativo"
+
+
+async def test_insights_mes_vazio_retorna_lista_vazia(client, usuario):
+    resp = await client.get("/api/v1/relatorios/insights", headers=usuario["headers"])
+    assert resp.status_code == 200, resp.text
+    assert resp.json() == []
+
+
+async def test_insights_isola_por_tenant(client, usuario, admin_engine):
+    import uuid as _uuid
+    outro = _uuid.uuid4()
+    async with admin_engine.begin() as c:
+        await c.execute(
+            text("INSERT INTO tenants (id, nome) VALUES (:t, 'Outro')"), {"t": outro}
+        )
+    conta_alheia = await _cria_conta(admin_engine, outro, "Alheia")
+    await _insere_transacao(
+        admin_engine, outro, conta_alheia, "despesa", 999, _dia_seguro(0), "Alheia",
+    )
+    resp = await client.get("/api/v1/relatorios/insights", headers=usuario["headers"])
+    assert resp.json() == []
