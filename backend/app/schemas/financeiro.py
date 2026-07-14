@@ -212,6 +212,15 @@ class EvolucaoMensalResponse(BaseModel):
     despesas: float
 
 
+class InsightResponse(BaseModel):
+    """GET /relatorios/insights — leituras do mês corrente, texto pronto.
+    `tom`: positivo (bom), ambar (atenção), negativo (ruim)."""
+
+    titulo: str
+    descricao: str
+    tom: Literal["positivo", "ambar", "negativo"]
+
+
 class TagResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

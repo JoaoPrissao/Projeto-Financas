@@ -1,14 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   listarTransacoes,
   obterDadosDashboard,
   obterDadosOrcamentos,
   obterDadosRelatorios,
 } from "@/lib/api/financeiro";
+import { fonteDados } from "@/lib/fontes-dados";
 
 const ACCESS_TOKEN_TESTE = "token-de-teste";
 
 describe("camada de dados financeiros", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("retorna transacoes mockadas pela fronteira de dados", async () => {
     const transacoes = await listarTransacoes({ accessToken: ACCESS_TOKEN_TESTE });
 
@@ -34,6 +39,17 @@ describe("camada de dados financeiros", () => {
   });
 
   it("agrega dados de relatorios a partir da fonte real", async () => {
+    const insightsDaFonte = [
+      {
+        titulo: "Insight vindo da fonte",
+        descricao: "Leitura calculada pela API.",
+        tom: "positivo" as const,
+      },
+    ];
+    const listarInsightsSpy = vi
+      .spyOn(fonteDados, "listarInsights")
+      .mockResolvedValue(insightsDaFonte);
+
     const dados = await obterDadosRelatorios({
       granularidade: "ano",
       accessToken: ACCESS_TOKEN_TESTE,
@@ -55,6 +71,8 @@ describe("camada de dados financeiros", () => {
     expect(dados.totalDespesas).toBe(2634.55);
     expect(dados.resultadoAtual).toBe(2565.45);
     expect(dados.maiorValorMensal).toBe(5200);
+    expect(listarInsightsSpy).toHaveBeenCalledWith(ACCESS_TOKEN_TESTE);
+    expect(dados.insightsFinanceiros).toEqual(insightsDaFonte);
   });
 
   it("agrega orcamentos e totais a partir da fonte de dados", async () => {

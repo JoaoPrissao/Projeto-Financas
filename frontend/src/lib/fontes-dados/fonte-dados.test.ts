@@ -110,6 +110,13 @@ describe("fonteDadosMock", () => {
     expect(cats.every((c) => "cor" in c)).toBe(true);
   });
 
+  it("lista insights mock", async () => {
+    const insights = await fonteDadosMock.listarInsights();
+
+    expect(insights.length).toBeGreaterThan(0);
+    expect(insights[0]).toHaveProperty("tom");
+  });
+
   it("simula criacao de orcamento sem persistir na listagem mock", async () => {
     const orcamento = await fonteDadosMock.criarOrcamento({
       categoria: "Lazer",
@@ -368,6 +375,21 @@ describe("fetchJson via fonteDadosApi", () => {
     expect(url).toContain("granularidade=trimestre");
     expect(url).toContain("ano=2026");
     expect(url).toContain("mes=7");
+  });
+
+  it("busca GET /relatorios/insights com o token", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify([]), { status: 200 }),
+    );
+
+    await fonteDadosApi.listarInsights("token-api");
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/relatorios/insights",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer token-api" }),
+      }),
+    );
   });
 
   it("passa um AbortSignal para o fetch (timeout configurado)", async () => {

@@ -2,6 +2,7 @@ import type {
   Categoria,
   Conta,
   EvolucaoMensal,
+  InsightFinanceiro,
   Orcamento,
   RelatorioCategoria,
   Transacao,
@@ -254,5 +255,23 @@ export const relatorioCategoriasMock: RelatorioCategoria[] = [
     tipo: "receita",
     total: 5200,
     quantidade: 1,
+  },
+];
+
+export const insightsFinanceirosMock: InsightFinanceiro[] = [
+  {
+    titulo: "Resultado positivo",
+    descricao: "Julho ainda fecha com sobra de caixa mesmo depois dos gastos fixos.",
+    tom: "positivo",
+  },
+  {
+    titulo: "Moradia concentrada",
+    descricao: "Moradia representa mais da metade das despesas do periodo.",
+    tom: "ambar",
+  },
+  {
+    titulo: "Servicos controlados",
+    descricao: "Assinaturas estao abaixo do limite demo para o mes.",
+    tom: "positivo",
   },
 ];

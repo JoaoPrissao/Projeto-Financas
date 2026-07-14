@@ -6,6 +6,7 @@ import type {
   CredenciaisSignup,
   EvolucaoMensal,
   GranularidadeRelatorio,
+  InsightFinanceiro,
   NovaConta,
   NovaTransacao,
   NovoOrcamento,
@@ -63,4 +64,5 @@ export type FonteDados = {
     params: ParametrosRelatorio,
     accessToken?: string,
   ) => Promise<RelatorioCategoria[]>;
+  listarInsights: (accessToken?: string) => Promise<InsightFinanceiro[]>;
 };
