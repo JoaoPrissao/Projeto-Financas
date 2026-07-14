@@ -201,6 +201,17 @@ class RelatorioCategoriaResponse(BaseModel):
     quantidade: int
 
 
+class EvolucaoMensalResponse(BaseModel):
+    """GET /relatorios/evolucao — série dos últimos 12 meses (mês corrente −11
+    até o corrente). Receitas e despesas somadas por mês; transferência
+    excluída. Meses sem transação vêm com 0."""
+
+    ano: int
+    mes: int
+    receitas: float
+    despesas: float
+
+
 class TagResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -14,7 +14,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import get_db_com_tenant
-from app.schemas.financeiro import RelatorioCategoriaResponse
+from app.schemas.financeiro import (
+    EvolucaoMensalResponse,
+    RelatorioCategoriaResponse,
+)
 
 router = APIRouter()
 
@@ -65,6 +68,39 @@ async def listar_relatorios(
             "tipo": row.tipo,
             "total": float(row.total),
             "quantidade": row.quantidade,
+        }
+        for row in res.fetchall()
+    ]
+
+
+@router.get("/evolucao", response_model=list[EvolucaoMensalResponse])
+async def evolucao_mensal(db: AsyncSession = Depends(get_db_com_tenant)):
+    """Série dos últimos 12 meses: receitas e despesas somadas por mês
+    (exclui transferência). `generate_series` garante os 12 pontos mesmo em
+    meses sem transação."""
+    res = await db.execute(
+        text(
+            "SELECT EXTRACT(YEAR FROM m)::int AS ano, "
+            "       EXTRACT(MONTH FROM m)::int AS mes, "
+            "       COALESCE(SUM(t.valor) FILTER (WHERE t.tipo = 'receita'), 0) AS receitas, "
+            "       COALESCE(SUM(t.valor) FILTER (WHERE t.tipo = 'despesa'), 0) AS despesas "
+            "FROM generate_series("
+            "       date_trunc('month', CURRENT_DATE) - interval '11 months', "
+            "       date_trunc('month', CURRENT_DATE), "
+            "       interval '1 month') AS m "
+            "LEFT JOIN transacoes t "
+            "  ON date_trunc('month', t.data) = m "
+            "  AND t.tipo IN ('receita', 'despesa') "
+            "GROUP BY m "
+            "ORDER BY m"
+        )
+    )
+    return [
+        {
+            "ano": row.ano,
+            "mes": row.mes,
+            "receitas": float(row.receitas),
+            "despesas": float(row.despesas),
         }
         for row in res.fetchall()
     ]
