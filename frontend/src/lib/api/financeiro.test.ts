@@ -41,13 +41,19 @@ describe("camada de dados financeiros", () => {
     expect(dados.maiorValorMensal).toBe(5200);
   });
 
-  it("agrega dados de orcamentos a partir do mock estatico", async () => {
-    const dados = await obterDadosOrcamentos();
+  it("agrega orcamentos e totais a partir da fonte de dados", async () => {
+    const dados = await obterDadosOrcamentos({
+      accessToken: ACCESS_TOKEN_TESTE,
+    });
 
     expect(dados.orcamentos).toHaveLength(4);
-    expect(dados.limiteTotal).toBe(5420);
-    expect(dados.usadoTotal).toBe(3999.2);
-    expect(dados.disponivelTotal).toBe(1420.8);
-    expect(dados.percentualTotal).toBe(74);
+    expect(dados.limiteTotal).toBe(5000);
+    expect(dados.usadoTotal).toBe(3640);
+    expect(dados.disponivelTotal).toBe(1360);
+    expect(dados.percentualTotal).toBe(73);
+    expect(dados.orcamentos[0]).toMatchObject({
+      status: "alerta",
+      percentual: 80,
+    });
   });
 });
