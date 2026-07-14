@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { obterDadosRelatorios } from "@/lib/api/financeiro";
 import { obterSessaoAtual } from "@/lib/auth/sessao";
@@ -63,10 +63,24 @@ describe("RelatoriosPage", () => {
     expect(screen.queryByText(/orcamentos demo/i)).not.toBeInTheDocument();
   });
 
-  it("mantem selo demo (insights) e nenhum texto 'mock'", async () => {
+  it("renderiza os insights reais sem selo demo no bloco", async () => {
     render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getAllByText("demo")[0]).toBeVisible();
+    const blocoLeituras = screen.getByText("Leituras do mes").closest("article");
+    expect(blocoLeituras).not.toBeNull();
+    expect(within(blocoLeituras!).queryByText("demo")).not.toBeInTheDocument();
+    expect(screen.getByText("Resultado positivo")).toBeVisible();
     expect(screen.queryByText(/mock/i)).not.toBeInTheDocument();
+  });
+
+  it("mostra empty-state quando nao ha insights", async () => {
+    vi.mocked(obterDadosRelatorios).mockResolvedValue({
+      ...dados,
+      insightsFinanceiros: [],
+    });
+
+    render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByText(/sem leituras para o mes/i)).toBeVisible();
   });
 });

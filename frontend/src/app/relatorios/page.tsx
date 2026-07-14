@@ -193,27 +193,31 @@ export default async function RelatoriosPage({
 
         <section>
           <article className="rounded-xl border border-border bg-card p-5">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Leituras do mes
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+              Leituras do mes
+            </p>
+            {insightsFinanceiros.length > 0 ? (
+              <div className="mt-5 grid gap-3">
+                {insightsFinanceiros.map((insight) => (
+                  <div
+                    key={insight.titulo}
+                    className={`rounded-xl border p-4 ${tonsInsight[insight.tom]}`}
+                  >
+                    <p className="font-semibold text-foreground">
+                      {insight.titulo}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      {insight.descricao}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-5 text-sm text-muted-foreground">
+                Sem leituras para o mes ainda. Registre transacoes para ver
+                analises aqui.
               </p>
-              <IndicadorFonte modo="mock" />
-            </div>
-            <div className="mt-5 grid gap-3">
-              {insightsFinanceiros.map((insight) => (
-                <div
-                  key={insight.titulo}
-                  className={`rounded-xl border p-4 ${tonsInsight[insight.tom]}`}
-                >
-                  <p className="font-semibold text-foreground">
-                    {insight.titulo}
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {insight.descricao}
-                  </p>
-                </div>
-              ))}
-            </div>
+            )}
           </article>
         </section>
       </div>
