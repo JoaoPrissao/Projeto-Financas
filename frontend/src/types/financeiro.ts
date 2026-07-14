@@ -105,3 +105,20 @@ export type NovoOrcamento = {
   mes: number;
   limite: number;
 };
+
+export type EvolucaoMensal = {
+  ano: number;
+  mes: number;
+  receitas: number;
+  despesas: number;
+};
+
+export type GranularidadeRelatorio = "mes" | "trimestre" | "ano";
+
+export type RelatorioCategoria = {
+  categoria: string | null;
+  cor: string | null;
+  tipo: "despesa" | "receita";
+  total: number;
+  quantidade: number;
+};
