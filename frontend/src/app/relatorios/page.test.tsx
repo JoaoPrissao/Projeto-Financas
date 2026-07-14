@@ -1,23 +1,72 @@
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { obterDadosRelatorios } from "@/lib/api/financeiro";
+import { obterSessaoAtual } from "@/lib/auth/sessao";
 import RelatoriosPage from "./page";
 
+vi.mock("@/lib/api/com-auth", () => ({
+  comAuthOuLogin: vi.fn((fn: () => Promise<unknown>) => fn()),
+}));
+vi.mock("@/lib/auth/sessao", () => ({ obterSessaoAtual: vi.fn() }));
+vi.mock("@/lib/api/financeiro", () => ({ obterDadosRelatorios: vi.fn() }));
+
+const dados = {
+  evolucaoMensal: [
+    { ano: 2026, mes: 6, receitas: 5200, despesas: 3020 },
+    { ano: 2026, mes: 7, receitas: 5200, despesas: 2634.55 },
+  ],
+  gastosPorCategoria: [
+    { categoria: "Moradia", valor: 1650, percentual: 62.6, cor: "#E4A93F" },
+  ],
+  insightsFinanceiros: [
+    {
+      titulo: "Resultado positivo",
+      descricao: "Sobra de caixa.",
+      tom: "positivo" as const,
+    },
+  ],
+  totalDespesas: 2634.55,
+  resultadoAtual: 2565.45,
+  maiorValorMensal: 5200,
+};
+
 describe("RelatoriosPage", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(obterSessaoAtual).mockResolvedValue({
+      access_token: "token-api",
+      refresh_token: "refresh-api",
+    });
+    vi.mocked(obterDadosRelatorios).mockResolvedValue(dados);
   });
 
-  it("exibe selo demo fixo", async () => {
-    vi.stubEnv("NEXT_PUBLIC_FONTE_DADOS", "api");
+  it("passa a granularidade da URL para obterDadosRelatorios", async () => {
+    render(
+      await RelatoriosPage({
+        searchParams: Promise.resolve({ granularidade: "trimestre" }),
+      }),
+    );
 
-    render(await RelatoriosPage());
+    expect(obterDadosRelatorios).toHaveBeenCalledWith(
+      expect.objectContaining({ granularidade: "trimestre" }),
+    );
+  });
+
+  it("default mes e mostra o seletor + evolucao, sem widget de orcamentos", async () => {
+    render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
+
+    expect(obterDadosRelatorios).toHaveBeenCalledWith(
+      expect.objectContaining({ granularidade: "mes" }),
+    );
+    expect(screen.getByRole("link", { name: "Trimestre" })).toBeVisible();
+    expect(screen.getByText("jul")).toBeVisible();
+    expect(screen.queryByText(/orcamentos demo/i)).not.toBeInTheDocument();
+  });
+
+  it("mantem selo demo (insights) e nenhum texto 'mock'", async () => {
+    render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getAllByText("demo")[0]).toBeVisible();
-  });
-
-  it("nao exibe vocabulario mock em textos de usuario", async () => {
-    render(await RelatoriosPage());
-
     expect(screen.queryByText(/mock/i)).not.toBeInTheDocument();
   });
 });
