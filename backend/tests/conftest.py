@@ -104,6 +104,7 @@ async def _limpa_dados(admin_engine):
     yield
     async with admin_engine.begin() as c:
         for tabela in [
+            "conversas_bot", "codigos_pareamento", "canais_whatsapp",
             "transacoes", "faturas", "orcamentos", "parcelamentos",
             "recorrencias", "contas",
         ]:
