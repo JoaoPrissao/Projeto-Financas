@@ -20,6 +20,9 @@ email-validator==2.2.0  # validação de EmailStr (Pydantic v2)
 # ─── HTTP Client (testes, integrações) ────────
 httpx==0.28.1
 
+# ─── LLM (extração de transações por linguagem natural) ──
+openai==1.109.1
+
 # ─── Migrations (driver síncrono p/ Alembic) ──
 psycopg2-binary==2.9.10
 

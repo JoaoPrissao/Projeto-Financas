@@ -11,6 +11,11 @@ Limpa os dados entre testes (preserva as categorias globais do seed).
 
 import os
 
+# Defaults de ambiente para os testes de integração do canal simulado.
+# Setados ANTES de qualquer import de app.core.config (settings é singleton).
+os.environ.setdefault("AMBIENTE", "dev")
+os.environ.setdefault("WHATSAPP_SIMULACAO_SECRET", "test-simulacao-secret")
+
 import pytest
 import pytest_asyncio
 from alembic import command
