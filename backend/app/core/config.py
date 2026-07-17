@@ -50,6 +50,21 @@ class Settings:
             origin.strip() for origin in cors_raw.split(",")
         ]
 
+        # ─── Ambiente ─────────────────────────────────
+        # "dev" | "test" | "prod". Controla a exposição do canal simulado.
+        self.AMBIENTE: str = os.getenv("AMBIENTE", "dev")
+
+        # ─── LLM (extração de transações) ─────────────
+        # Opcionais no import (dev/test rodam sem): a ausência só falha quando
+        # o extrator real é efetivamente instanciado (get_extrator -> 503).
+        self.OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
+        self.OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
+        # ─── Canal simulado do WhatsApp (dev-only) ────
+        self.WHATSAPP_SIMULACAO_SECRET: str = os.getenv(
+            "WHATSAPP_SIMULACAO_SECRET", ""
+        )
+
     @staticmethod
     def _obrigatoria(nome: str) -> str:
         """Retorna o valor da variavel ou levanta erro fatal."""

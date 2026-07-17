@@ -10,7 +10,7 @@ SaaS de controle de despesas e finanças pessoais. Sistema multi-tenant com foco
 | Banco de dados | PostgreSQL 16 (shared schema + RLS) |
 | Migrations | Alembic |
 | Frontend | Next.js 15 + TypeScript + Tailwind + shadcn/ui *(Fase 5)* |
-| Integração | Meta Cloud API (WhatsApp) + Claude API (IA) *(Fase 4)* |
+| Integração | Meta Cloud API (WhatsApp) + API de LLM (IA) *(Fase 4)* |
 | Infra dev | Docker Compose |
 
 ## Como rodar
