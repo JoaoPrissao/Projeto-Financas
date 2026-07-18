@@ -46,4 +46,16 @@ describe("AppShell", () => {
     expect(screen.getByText(/Ambiente demo/i)).toBeVisible();
     expect(screen.getByText(/Dados de exemplo/i)).toBeVisible();
   });
+
+  it("exibe item de navegacao para configuracoes", () => {
+    render(
+      <AppShell ativo="configuracoes">
+        <div>Conteudo</div>
+      </AppShell>,
+    );
+
+    expect(
+      screen.getAllByRole("link", { name: /configuracoes/i })[0],
+    ).toHaveAttribute("href", "/configuracoes");
+  });
 });
