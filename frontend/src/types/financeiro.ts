@@ -128,3 +128,15 @@ export type InsightFinanceiro = {
   descricao: string;
   tom: "ambar" | "positivo" | "negativo";
 };
+
+export type CanalWhatsapp = {
+  conectado: boolean;
+  telefone?: string;
+  conta_padrao_id?: string;
+  ativo?: boolean;
+};
+
+export type CodigoPareamento = {
+  codigo: string;
+  expira_em: string; // ISO 8601 (timestamptz do backend)
+};

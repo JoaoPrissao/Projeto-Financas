@@ -136,4 +136,21 @@ export const fonteDadosMock: FonteDados = {
   async listarInsights() {
     return insightsFinanceirosMock;
   },
+  async obterCanalWhatsapp() {
+    return {
+      conectado: true,
+      telefone: "5511990001122",
+      conta_padrao_id: contasMock[0]?.id,
+      ativo: true,
+    };
+  },
+  async parearWhatsapp() {
+    return {
+      codigo: "483920",
+      expira_em: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    };
+  },
+  async desparearWhatsapp() {
+    // Demo: sem persistência.
+  },
 };
