@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Conta } from "@/types/financeiro";
 import {
   desparearWhatsappAction,
+  gerarCodigoPareamentoAction,
   verificarStatusCanalAction,
 } from "@/app/configuracoes/actions";
 import {
@@ -88,6 +89,44 @@ describe("ConectarWhatsapp", () => {
     expect(
       screen.queryByRole("button", { name: /Gerar código/i }),
     ).toBeNull();
+  });
+
+  it("preserva a conta escolhida quando o codigo expira", async () => {
+    const user = userEvent.setup();
+    const contaPoupanca: Conta = {
+      ...contaCorrente,
+      id: "conta-poupanca",
+      nome: "Poupança",
+    };
+    vi.mocked(verificarStatusCanalAction).mockResolvedValue({
+      conectado: false,
+    });
+    vi.mocked(gerarCodigoPareamentoAction).mockResolvedValue({
+      codigo: {
+        codigo: "483920",
+        expira_em: new Date(Date.now() - 1000).toISOString(),
+      },
+    });
+
+    render(
+      <ConectarWhatsapp
+        statusInicial={{ conectado: false }}
+        contas={[contaCorrente, contaPoupanca]}
+      />,
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText("Lançamentos entram na conta"),
+      "conta-poupanca",
+    );
+    await user.click(screen.getByRole("button", { name: /Gerar código/i }));
+
+    // O código já nasce expirado: a UI volta ao estado desconectado.
+    await screen.findByText(/O código expirou/i);
+
+    expect(screen.getByLabelText("Lançamentos entram na conta")).toHaveValue(
+      "conta-poupanca",
+    );
   });
 });
 
