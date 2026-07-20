@@ -139,6 +139,19 @@ describe("fonteDadosMock", () => {
     const orcamentos = await fonteDadosMock.listarOrcamentos();
     expect(orcamentos.some((item) => item.id === orcamento.id)).toBe(false);
   });
+
+  it("retorna vinculo de exemplo do canal de whatsapp", async () => {
+    const canal = await fonteDadosMock.obterCanalWhatsapp();
+    expect(canal.conectado).toBe(true);
+    expect(canal.telefone).toEqual(expect.any(String));
+    expect(canal.conta_padrao_id).toBe("conta-corrente");
+  });
+
+  it("gera codigo de pareamento fake com validade futura", async () => {
+    const codigo = await fonteDadosMock.parearWhatsapp("conta-corrente");
+    expect(codigo.codigo).toMatch(/^\d{6}$/);
+    expect(new Date(codigo.expira_em).getTime()).toBeGreaterThan(Date.now());
+  });
 });
 
 describe("selecao da fonte de dados", () => {
@@ -401,5 +414,61 @@ describe("fetchJson via fonteDadosApi", () => {
 
     const opcoes = fetchSpy.mock.calls[0]?.[1];
     expect(opcoes?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("busca GET /whatsapp/canal com o token da sessao", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ conectado: false }), { status: 200 }),
+    );
+
+    await fonteDadosApi.obterCanalWhatsapp("token-api");
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/whatsapp/canal",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer token-api" }),
+      }),
+    );
+  });
+
+  it("envia POST /whatsapp/parear com token e conta_padrao_id", async () => {
+    const resposta = { codigo: "123456", expira_em: "2026-07-17T12:00:00Z" };
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(JSON.stringify(resposta), { status: 201 }),
+    );
+
+    await expect(
+      fonteDadosApi.parearWhatsapp("conta-9", "token-api"),
+    ).resolves.toEqual(resposta);
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/whatsapp/parear",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ conta_padrao_id: "conta-9" }),
+        headers: expect.objectContaining({
+          Authorization: "Bearer token-api",
+          "Content-Type": "application/json",
+        }),
+      }),
+    );
+  });
+
+  it("envia DELETE /whatsapp/canal sem exigir corpo na resposta", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
+
+    await expect(
+      fonteDadosApi.desparearWhatsapp("token-api"),
+    ).resolves.toBeUndefined();
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/whatsapp/canal",
+      expect.objectContaining({
+        method: "DELETE",
+        headers: expect.objectContaining({ Authorization: "Bearer token-api" }),
+      }),
+    );
   });
 });

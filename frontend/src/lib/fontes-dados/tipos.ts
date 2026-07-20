@@ -1,6 +1,8 @@
 import type {
   AuthTokens,
+  CanalWhatsapp,
   Categoria,
+  CodigoPareamento,
   Conta,
   CredenciaisLogin,
   CredenciaisSignup,
@@ -65,4 +67,10 @@ export type FonteDados = {
     accessToken?: string,
   ) => Promise<RelatorioCategoria[]>;
   listarInsights: (accessToken?: string) => Promise<InsightFinanceiro[]>;
+  obterCanalWhatsapp: (accessToken?: string) => Promise<CanalWhatsapp>;
+  parearWhatsapp: (
+    contaPadraoId: string,
+    accessToken?: string,
+  ) => Promise<CodigoPareamento>;
+  desparearWhatsapp: (accessToken?: string) => Promise<void>;
 };

@@ -19,6 +19,16 @@ describe("middleware de route-guard", () => {
     expect(config.matcher).toContain("/contas/:path*");
   });
 
+  it("inclui /configuracoes no matcher de rotas protegidas", () => {
+    expect(config.matcher).toContain("/configuracoes/:path*");
+  });
+
+  it("redireciona /configuracoes sem sessao para /login", async () => {
+    const res = await middleware(requisicao("/configuracoes", false));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toContain("/login");
+  });
+
   it("redireciona rota protegida sem sessao para /login", async () => {
     const res = await middleware(requisicao("/dashboard", false));
     expect(res.status).toBe(307);

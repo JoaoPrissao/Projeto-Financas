@@ -1,6 +1,8 @@
 import type {
   AuthTokens,
+  CanalWhatsapp,
   Categoria,
+  CodigoPareamento,
   Conta,
   CredenciaisLogin,
   CredenciaisSignup,
@@ -76,20 +78,39 @@ async function fetchJson<T>(
     },
   });
 
-  if (!resposta.ok) {
-    const corpo = await resposta.json().catch(() => null);
-    const detail =
-      corpo && typeof corpo === "object" && "detail" in corpo
-        ? corpo.detail
-        : null;
-    const mensagem =
-      typeof detail === "string"
-        ? detail
-        : `Erro ${resposta.status} ao chamar ${caminho}.`;
-    throw new ErroApi(resposta.status, mensagem);
-  }
-
+  await lancarSeErroApi(resposta, caminho);
   return resposta.json() as Promise<T>;
+}
+
+async function lancarSeErroApi(resposta: Response, caminho: string): Promise<void> {
+  if (resposta.ok) {
+    return;
+  }
+  const corpo = await resposta.json().catch(() => null);
+  const detail =
+    corpo && typeof corpo === "object" && "detail" in corpo ? corpo.detail : null;
+  const mensagem =
+    typeof detail === "string"
+      ? detail
+      : `Erro ${resposta.status} ao chamar ${caminho}.`;
+  throw new ErroApi(resposta.status, mensagem);
+}
+
+async function fetchSemCorpo(
+  caminho: string,
+  opcoes: RequestInit & { accessToken?: string } = {},
+): Promise<void> {
+  const { accessToken, headers, ...requestInit } = opcoes;
+  const resposta = await fetch(montarUrlApi(caminho), {
+    ...requestInit,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+    headers: {
+      "Content-Type": "application/json",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...headers,
+    },
+  });
+  await lancarSeErroApi(resposta, caminho);
 }
 
 async function autenticar(
@@ -178,5 +199,18 @@ export const fonteDadosApi: FonteDados = {
     return fetchJson<InsightFinanceiro[]>("/relatorios/insights", {
       accessToken,
     });
+  },
+  async obterCanalWhatsapp(accessToken) {
+    return fetchJson<CanalWhatsapp>("/whatsapp/canal", { accessToken });
+  },
+  async parearWhatsapp(contaPadraoId, accessToken) {
+    return fetchJson<CodigoPareamento>("/whatsapp/parear", {
+      method: "POST",
+      body: JSON.stringify({ conta_padrao_id: contaPadraoId }),
+      accessToken,
+    });
+  },
+  async desparearWhatsapp(accessToken) {
+    await fetchSemCorpo("/whatsapp/canal", { method: "DELETE", accessToken });
   },
 };

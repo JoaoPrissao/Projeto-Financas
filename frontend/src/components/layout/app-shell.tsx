@@ -5,6 +5,7 @@ import {
   PieChart,
   PlusCircle,
   ReceiptText,
+  Settings,
   Wallet,
   WalletCards,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const itensNavegacao = [
     id: "nova-transacao",
   },
   { href: "/orcamentos", label: "Orcamentos", icon: WalletCards, id: "orcamentos" },
+  { href: "/configuracoes", label: "Configuracoes", icon: Settings, id: "configuracoes" },
 ];
 
 type RotaAtiva =
@@ -32,7 +34,8 @@ type RotaAtiva =
   | "contas"
   | "relatorios"
   | "nova-transacao"
-  | "orcamentos";
+  | "orcamentos"
+  | "configuracoes";
 
 export function AppShell({
   children,

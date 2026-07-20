@@ -138,6 +138,7 @@ export const config = {
     "/contas/:path*",
     "/orcamentos/:path*",
     "/relatorios/:path*",
+    "/configuracoes/:path*",
     "/login",
   ],
 };
