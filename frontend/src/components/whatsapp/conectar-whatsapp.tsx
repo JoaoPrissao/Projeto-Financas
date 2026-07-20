@@ -60,6 +60,11 @@ export function ConectarWhatsapp({ statusInicial, contas, numeroBot }: Props) {
   const [fase, setFase] = useState<Fase>(
     statusInicial.conectado ? "conectado" : "desconectado",
   );
+  // Elevado ao pai para sobreviver à remontagem de <Desconectado> quando o
+  // código é gerado e depois expira — senão o select voltaria à 1ª conta.
+  const [contaSelecionadaId, setContaSelecionadaId] = useState<string | undefined>(
+    () => contas[0]?.id,
+  );
   const [estadoGerar, gerarAction, gerando] = useActionState(
     gerarCodigoPareamentoAction,
     estadoInicialGerar,
@@ -105,6 +110,8 @@ export function ConectarWhatsapp({ statusInicial, contas, numeroBot }: Props) {
         {fase === "desconectado" || fase === "codigo_expirado" ? (
           <Desconectado
             contas={contas}
+            contaSelecionadaId={contaSelecionadaId}
+            aoSelecionarConta={setContaSelecionadaId}
             gerarAction={gerarAction}
             gerando={gerando}
             erro={estadoGerar.erro}
@@ -131,12 +138,16 @@ export function ConectarWhatsapp({ statusInicial, contas, numeroBot }: Props) {
 
 function Desconectado({
   contas,
+  contaSelecionadaId,
+  aoSelecionarConta,
   gerarAction,
   gerando,
   erro,
   expirado,
 }: {
   contas: Conta[];
+  contaSelecionadaId?: string;
+  aoSelecionarConta: (contaId: string) => void;
   gerarAction: (formData: FormData) => void;
   gerando: boolean;
   erro?: string;
@@ -171,7 +182,8 @@ function Desconectado({
         <select
           id="conta-padrao-whatsapp"
           name="conta_padrao_id"
-          defaultValue={contas[0]?.id}
+          value={contaSelecionadaId ?? ""}
+          onChange={(evento) => aoSelecionarConta(evento.target.value)}
           className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
         >
           {contas.map((conta) => (
