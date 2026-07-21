@@ -9,6 +9,7 @@ from app.models.categoria import Categoria
 from app.models.conta import Conta
 from app.models.conversa_bot import ConversaBot
 from app.models.fatura import Fatura
+from app.models.mensagem_whatsapp_processada import MensagemWhatsappProcessada
 from app.models.orcamento import Orcamento
 from app.models.parcelamento import Parcelamento
 from app.models.recorrencia import Recorrencia
@@ -23,4 +24,5 @@ __all__ = [
     "Parcelamento", "Recorrencia", "Fatura", "Transacao", "Orcamento",
     "Tag", "TransacaoTag",
     "CanalWhatsapp", "CodigoPareamento", "ConversaBot",
+    "MensagemWhatsappProcessada",
 ]
