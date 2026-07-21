@@ -15,6 +15,8 @@ import os
 # Setados ANTES de qualquer import de app.core.config (settings é singleton).
 os.environ.setdefault("AMBIENTE", "dev")
 os.environ.setdefault("WHATSAPP_SIMULACAO_SECRET", "test-simulacao-secret")
+os.environ.setdefault("WHATSAPP_APP_SECRET", "test-app-secret")
+os.environ.setdefault("WHATSAPP_VERIFY_TOKEN", "test-verify-token")
 
 import pytest
 import pytest_asyncio
