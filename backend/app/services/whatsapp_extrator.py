@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Literal, Protocol
+from typing import Callable, Literal, Protocol
 
 from fastapi import HTTPException, status
 from pydantic import BaseModel
@@ -162,3 +162,13 @@ def get_extrator() -> Extrator:
             detail="Extrator LLM não configurado.",
         )
     return ExtratorOpenAI(settings.OPENAI_API_KEY, settings.OPENAI_MODEL)
+
+
+def get_criar_extrator() -> Callable[[], "Extrator"]:
+    """Dependency FastAPI: devolve a *factory* (não instancia nada aqui).
+
+    O serviço só chama a factory quando vai de fato extrair — assim o
+    onboarding nunca exige a OPENAI_API_KEY. Os testes sobrescrevem esta
+    dependency para injetar um fake.
+    """
+    return get_extrator

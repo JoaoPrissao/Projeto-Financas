@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from datetime import date
 from decimal import Decimal
+from typing import Callable
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
@@ -52,7 +53,10 @@ def _como_dict(valor) -> dict:
 
 
 async def processar_mensagem(
-    db: AsyncSession, extrator: Extrator, telefone: str, texto: str
+    db: AsyncSession,
+    criar_extrator: Callable[[], Extrator],
+    telefone: str,
+    texto: str,
 ) -> str:
     telefone = normaliza_telefone(telefone)
     canal = (
@@ -69,7 +73,9 @@ async def processar_mensagem(
         return await _onboarding(db, telefone, texto)
 
     await aplicar_tenant(db, canal.tenant_id)
-    return await _fluxo_mensagem(db, extrator, telefone, canal.conta_padrao_id, texto)
+    return await _fluxo_mensagem(
+        db, criar_extrator, telefone, canal.conta_padrao_id, texto
+    )
 
 
 async def _onboarding(db: AsyncSession, telefone: str, texto: str) -> str:
@@ -86,7 +92,11 @@ async def _onboarding(db: AsyncSession, telefone: str, texto: str) -> str:
 
 
 async def _fluxo_mensagem(
-    db: AsyncSession, extrator: Extrator, telefone: str, conta_padrao_id, texto: str
+    db: AsyncSession,
+    criar_extrator: Callable[[], Extrator],
+    telefone: str,
+    conta_padrao_id,
+    texto: str,
 ) -> str:
     conversa = (
         await db.execute(
@@ -116,6 +126,7 @@ async def _fluxo_mensagem(
         # "outra" -> cai para re-extração abaixo.
 
     contexto = await _montar_contexto(db, conta_padrao_id)
+    extrator = criar_extrator()
     resultado = await extrator.extrair(texto, contexto)
     if not resultado.entendeu:
         if pendente:

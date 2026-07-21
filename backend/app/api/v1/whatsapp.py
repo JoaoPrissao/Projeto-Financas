@@ -6,6 +6,7 @@ protegida por segredo compartilhado.
 """
 
 import secrets
+from typing import Callable
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from sqlalchemy import text
@@ -21,7 +22,7 @@ from app.schemas.whatsapp import (
     SimulacaoRequest,
     SimulacaoResponse,
 )
-from app.services.whatsapp_extrator import Extrator, get_extrator
+from app.services.whatsapp_extrator import Extrator, get_criar_extrator
 from app.services.whatsapp_service import processar_mensagem
 
 router = APIRouter()
@@ -103,7 +104,7 @@ async def simulacao(
     payload: SimulacaoRequest,
     x_simulacao_secret: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
-    extrator: Extrator = Depends(get_extrator),
+    criar_extrator: Callable[[], Extrator] = Depends(get_criar_extrator),
 ):
     """Canal simulado (dev-only). Faz o papel do WhatsApp: recebe (telefone,
     texto) e devolve o que o bot responderia. Bloqueado em produção (404) e
@@ -117,6 +118,6 @@ async def simulacao(
         raise HTTPException(status_code=401, detail="Segredo inválido.")
 
     resposta = await processar_mensagem(
-        db, extrator, payload.telefone, payload.texto
+        db, criar_extrator, payload.telefone, payload.texto
     )
     return {"resposta": resposta}
