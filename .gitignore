@@ -15,9 +15,13 @@ venv/
 ENV/
 
 # ─── Environment Variables ────────────────────
+# (.env.example É versionado — nao usar padrao amplo tipo .env.*)
 .env
 .env.local
 .env.*.local
+# Backups de .env feitos a mao carregam segredos reais
+.env.bak*
+*.bak
 
 # ─── IDE ──────────────────────────────────────
 .vscode/
