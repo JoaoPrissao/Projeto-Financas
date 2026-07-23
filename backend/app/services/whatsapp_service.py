@@ -8,8 +8,10 @@ query de negócio aqui já corre sob `app.current_tenant` setado.
 from __future__ import annotations
 
 import json
+import logging
 from datetime import date
 from decimal import Decimal
+from typing import Callable
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
@@ -24,7 +26,10 @@ from app.services.whatsapp_dominio import (
     normaliza_telefone,
     resumo_intencao,
 )
+from app.services.whatsapp_emissor import EmissorWhatsapp
 from app.services.whatsapp_extrator import ContextoExtracao, Extrator
+
+logger = logging.getLogger(__name__)
 
 _TZ = ZoneInfo("America/Sao_Paulo")
 _TENANT_EXPR = "NULLIF(current_setting('app.current_tenant', true), '')::uuid"
@@ -39,6 +44,7 @@ _MSG_CONECTADO = (
     "ex.: 'gastei 50 no mercado'."
 )
 _MSG_NAO_ENTENDI = "Não entendi. Tente algo como 'gastei 50 no mercado'."
+MSG_SO_TEXTO = "Por ora só entendo texto — ex.: 'gastei 50 no mercado'."
 
 
 def _hoje() -> date:
@@ -52,7 +58,10 @@ def _como_dict(valor) -> dict:
 
 
 async def processar_mensagem(
-    db: AsyncSession, extrator: Extrator, telefone: str, texto: str
+    db: AsyncSession,
+    criar_extrator: Callable[[], Extrator],
+    telefone: str,
+    texto: str,
 ) -> str:
     telefone = normaliza_telefone(telefone)
     canal = (
@@ -69,7 +78,9 @@ async def processar_mensagem(
         return await _onboarding(db, telefone, texto)
 
     await aplicar_tenant(db, canal.tenant_id)
-    return await _fluxo_mensagem(db, extrator, telefone, canal.conta_padrao_id, texto)
+    return await _fluxo_mensagem(
+        db, criar_extrator, telefone, canal.conta_padrao_id, texto
+    )
 
 
 async def _onboarding(db: AsyncSession, telefone: str, texto: str) -> str:
@@ -86,7 +97,11 @@ async def _onboarding(db: AsyncSession, telefone: str, texto: str) -> str:
 
 
 async def _fluxo_mensagem(
-    db: AsyncSession, extrator: Extrator, telefone: str, conta_padrao_id, texto: str
+    db: AsyncSession,
+    criar_extrator: Callable[[], Extrator],
+    telefone: str,
+    conta_padrao_id,
+    texto: str,
 ) -> str:
     conversa = (
         await db.execute(
@@ -116,6 +131,7 @@ async def _fluxo_mensagem(
         # "outra" -> cai para re-extração abaixo.
 
     contexto = await _montar_contexto(db, conta_padrao_id)
+    extrator = criar_extrator()
     resultado = await extrator.extrair(texto, contexto)
     if not resultado.entendeu:
         if pendente:
@@ -215,3 +231,36 @@ async def _limpar_pendencia(db: AsyncSession, telefone: str) -> None:
         ),
         {"tel": telefone},
     )
+
+
+async def processar_webhook(
+    session_factory,
+    criar_extrator: Callable[[], Extrator],
+    emissor: EmissorWhatsapp,
+    telefone: str,
+    tipo: str,
+    texto: str | None,
+) -> None:
+    """Roda fora do ciclo do request (BackgroundTask): abre a própria sessão,
+    obtém a resposta do cérebro (ou a orientação de não-texto) e a envia."""
+    try:
+        if tipo != "text":
+            resposta = MSG_SO_TEXTO
+        else:
+            async with session_factory() as db:
+                try:
+                    resposta = await processar_mensagem(
+                        db, criar_extrator, telefone, texto or ""
+                    )
+                    await db.commit()
+                except Exception:
+                    await db.rollback()
+                    raise
+    except Exception:
+        logger.exception("Falha ao processar mensagem do webhook.")
+        return
+
+    try:
+        await emissor.enviar(telefone, resposta)
+    except Exception:
+        logger.exception("Falha ao enviar resposta pelo WhatsApp.")

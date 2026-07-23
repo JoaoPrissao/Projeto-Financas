@@ -65,6 +65,17 @@ class Settings:
             "WHATSAPP_SIMULACAO_SECRET", ""
         )
 
+        # ─── Canal real do WhatsApp (Meta Cloud API) ──
+        self.WHATSAPP_APP_SECRET: str = os.getenv("WHATSAPP_APP_SECRET", "")
+        self.WHATSAPP_VERIFY_TOKEN: str = os.getenv("WHATSAPP_VERIFY_TOKEN", "")
+        self.WHATSAPP_TOKEN: str = os.getenv("WHATSAPP_TOKEN", "")
+        self.WHATSAPP_PHONE_NUMBER_ID: str = os.getenv(
+            "WHATSAPP_PHONE_NUMBER_ID", ""
+        )
+        self.WHATSAPP_API_VERSION: str = os.getenv(
+            "WHATSAPP_API_VERSION", "v22.0"
+        )
+
     @staticmethod
     def _obrigatoria(nome: str) -> str:
         """Retorna o valor da variavel ou levanta erro fatal."""

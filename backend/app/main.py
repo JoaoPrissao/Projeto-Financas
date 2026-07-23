@@ -25,6 +25,7 @@ from app.api.v1 import relatorios as relatorios_router
 from app.api.v1 import tags as tags_router
 from app.api.v1 import transacoes as transacoes_router
 from app.api.v1 import whatsapp as whatsapp_router
+from app.api.v1 import whatsapp_webhook as whatsapp_webhook_router
 from app.core.config import settings
 from app.core.database import verificar_conexao, fechar_engine
 
@@ -112,4 +113,7 @@ app.include_router(
 )
 app.include_router(
     whatsapp_router.router, prefix="/api/v1/whatsapp", tags=["whatsapp"]
+)
+app.include_router(
+    whatsapp_webhook_router.router, prefix="/api/v1/whatsapp", tags=["whatsapp"]
 )

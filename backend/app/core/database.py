@@ -47,6 +47,13 @@ async_session = async_sessionmaker(
 )
 
 
+def get_session_factory():
+    """Dependency FastAPI: a fábrica de sessões global. Um BackgroundTask abre
+    a própria sessão com ela (a sessão do request já foi fechada). Os testes
+    sobrescrevem para apontar ao banco de teste."""
+    return async_session
+
+
 # ─── Base declarativa ─────────────────────────
 # Todos os models (Fase 2) herdam desta classe
 class Base(DeclarativeBase):

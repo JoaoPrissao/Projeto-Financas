@@ -13,9 +13,9 @@ _TEL = "5511999990000"
 async def client_bot(client):
     """client + Extrator fake injetado (sem rede)."""
     from app.main import app
-    from app.services.whatsapp_extrator import ExtratorFake, get_extrator
+    from app.services.whatsapp_extrator import ExtratorFake, get_criar_extrator
 
-    app.dependency_overrides[get_extrator] = lambda: ExtratorFake()
+    app.dependency_overrides[get_criar_extrator] = lambda: (lambda: ExtratorFake())
     yield client
     # o fixture `client` limpa todos os overrides no teardown dele
 
@@ -182,3 +182,28 @@ async def test_status_e_despareamento(client_bot, usuario, admin_engine):
 
     r = await client_bot.get("/api/v1/whatsapp/canal", headers=usuario["headers"])
     assert r.json()["conectado"] is False
+
+
+async def test_onboarding_funciona_sem_openai_key(
+    client, usuario, admin_engine, monkeypatch
+):
+    """Consumir o código de pareamento não deve instanciar o extrator, então
+    funciona mesmo sem OPENAI_API_KEY (regressão do acoplamento FU-1b-b)."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "OPENAI_API_KEY", "")
+    conta_id = await _cria_conta(admin_engine, usuario["tenant_id"])
+    r = await client.post(
+        "/api/v1/whatsapp/parear",
+        json={"conta_padrao_id": str(conta_id)},
+        headers=usuario["headers"],
+    )
+    codigo = r.json()["codigo"]
+
+    r = await client.post(
+        "/api/v1/whatsapp/simulacao",
+        json={"telefone": "5511977770000", "texto": codigo},
+        headers=_HDR_SIM,
+    )
+    assert r.status_code == 200, r.text
+    assert "conectado" in r.json()["resposta"].lower()
