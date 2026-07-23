@@ -20,6 +20,8 @@ class MensagemInbound:
 
 
 def extrair_eventos(payload: dict) -> list[MensagemInbound]:
+    if not isinstance(payload, dict):
+        return []
     eventos: list[MensagemInbound] = []
     for entry in _lista(payload.get("entry")):
         for change in _lista(entry.get("changes")):
@@ -51,10 +53,14 @@ def _lista(valor) -> list:
 
 def assinatura_valida(raw: bytes, header: str | None, secret: str) -> bool:
     """Confere o X-Hub-Signature-256 (formato 'sha256=<hex>') contra o HMAC do
-    corpo cru. Fail-closed: sem header ou sem secret configurado, recusa."""
+    corpo cru. Fail-closed: sem header ou sem secret configurado, recusa.
+
+    A comparação é feita em bytes: `compare_digest` levanta TypeError com str
+    não-ASCII, e o header vem de fora (latin-1) — comparar str derrubaria a
+    request com 500 em vez de recusá-la."""
     if not header or not secret:
         return False
     esperado = "sha256=" + hmac.new(
         secret.encode(), raw, hashlib.sha256
     ).hexdigest()
-    return hmac.compare_digest(esperado, header)
+    return hmac.compare_digest(esperado.encode(), header.encode())

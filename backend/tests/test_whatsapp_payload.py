@@ -87,6 +87,19 @@ def test_assinatura_invalida_recusa():
     assert assinatura_valida(b"corpo", "sha256=deadbeef", "s3cr3t") is False
 
 
+def test_payload_nao_dict_nao_levanta():
+    # JSON válido que não é objeto: o parser deve devolver vazio, nunca levantar.
+    assert extrair_eventos([]) == []
+    assert extrair_eventos("texto") == []
+    assert extrair_eventos(123) == []
+
+
+def test_assinatura_com_header_nao_ascii_recusa():
+    # Headers HTTP são decodificados em latin-1; um byte >127 vira str não-ASCII,
+    # que faz compare_digest levantar TypeError. Deve recusar, não explodir.
+    assert assinatura_valida(b"corpo", "sha256=café", "s3cr3t") is False
+
+
 def test_assinatura_ausente_ou_sem_secret_recusa():
     raw = b"corpo"
     boa = "sha256=" + hmac.new(b"s3cr3t", raw, hashlib.sha256).hexdigest()
