@@ -11,12 +11,17 @@ Limpa os dados entre testes (preserva as categorias globais do seed).
 
 import os
 
-# Defaults de ambiente para os testes de integração do canal simulado.
-# Setados ANTES de qualquer import de app.core.config (settings é singleton).
-os.environ.setdefault("AMBIENTE", "dev")
-os.environ.setdefault("WHATSAPP_SIMULACAO_SECRET", "test-simulacao-secret")
-os.environ.setdefault("WHATSAPP_APP_SECRET", "test-app-secret")
-os.environ.setdefault("WHATSAPP_VERIFY_TOKEN", "test-verify-token")
+# Ambiente dos testes do bot, fixado ANTES de qualquer import de
+# app.core.config (settings é singleton).
+#
+# Atribuição, não setdefault: o docker compose injeta o .env no container, e um
+# .env com os segredos do webhook (necessários para o smoke local) venceria o
+# setdefault — a suíte passaria a assinar com um segredo e a validar com outro.
+# Os testes precisam ser herméticos ao ambiente da máquina.
+os.environ["AMBIENTE"] = "dev"
+os.environ["WHATSAPP_SIMULACAO_SECRET"] = "test-simulacao-secret"
+os.environ["WHATSAPP_APP_SECRET"] = "test-app-secret"
+os.environ["WHATSAPP_VERIFY_TOKEN"] = "test-verify-token"
 
 import pytest
 import pytest_asyncio
