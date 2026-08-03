@@ -4,15 +4,13 @@
 
 ### Ao iniciar qualquer conversa
 
-1. Verificar se o Obsidian esta acessivel:
-   ```bash
-   curl -s -k https://127.0.0.1:27124/ 2>&1
-   ```
-   - Se **acessivel**: consultar as notas em `Projects/Projeto Financas/` antes de explorar o codebase
-   - Se **inacessivel**: avisar o usuario — "Obsidian esta fechado. Quer abri-lo antes de continuar?" — e aguardar resposta
+1. O indice das notas de `Projects/Projeto Financas/` ja e injetado no contexto no inicio da sessao — nao refazer a checagem na mao. Se o aviso disser que o Obsidian esta fechado, perguntar ao usuario se ele quer abrir antes de continuar.
 
-2. A chave da Local REST API fica no `CLAUDE.md` global (`~/.claude/CLAUDE.md`), nao neste arquivo — este repo e versionado.
-   - Notas do projeto: `GET /vault/Projects/Projeto%20Financas/`
+2. A chave da Local REST API fica em `~/.claude/obsidian-rest-key`, fora deste repo. Sempre ler do arquivo, nunca escrever o valor em lugar nenhum:
+   ```bash
+   curl -s -k -H "Authorization: Bearer $(cat ~/.claude/obsidian-rest-key)" \
+     "https://127.0.0.1:27124/vault/Projects/Projeto%20Financas/<Nota>.md"
+   ```
 
 3. **Ler primeiro `Projects/Projeto Financas/Estado Atual.md`** — e o snapshot canonico, em ordem cronologica. As entradas mais recentes ficam no fim do arquivo.
 
@@ -24,9 +22,11 @@
 | `Arquitetura.md` | Estrutura tecnica detalhada |
 | `Banco de Dados.md` | Schema, RLS, migrations |
 | `API Endpoints.md` | Rotas e contratos |
+| `Telas e Fluxos.md` | Rotas do frontend e estado de cada tela |
 | `Regras de Negocio.md` | Logica de dominio |
 | `Integração WhatsApp.md` | Decisoes travadas da feature de WhatsApp + LLM |
 | `Roadmap.md` / `Backlog Priorizado.md` | O que vem depois |
+| `Plano - Tags de Transacao.md` | Plano da feature de tags: schema `tags`/`transacao_tags`, CRUD, resolucao get-or-create |
 | `Ativacao API - Checklist.md` | Runbook de ligar o modo `api` |
 
 ### Preferencias do usuario
