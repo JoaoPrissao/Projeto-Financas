@@ -16,6 +16,42 @@ from dotenv import load_dotenv
 # Carrega .env antes de tudo
 load_dotenv()
 
+# Contrato fixo (não configurável): janela de texto livre da Meta e retenção mínima.
+JANELA_TEXTO_META_SEGUNDOS = 24 * 60 * 60
+RETENCAO_MINIMA_SEGUNDOS = 8 * 24 * 60 * 60
+
+# Política da fila durável: nome da variável -> default aprovado (plano 04-03).
+WHATSAPP_2B_PADROES: dict[str, int] = {
+    # Entrada (corpo/lote) e admissão
+    "WHATSAPP_2B_MAX_CORPO_BYTES": 3_000_000,
+    "WHATSAPP_2B_MAX_CANDIDATOS": 100,
+    "WHATSAPP_2B_JANELA_SEGUNDOS": 60,
+    "WHATSAPP_2B_COTA_POR_JANELA": 10,
+    "WHATSAPP_2B_ATIVOS_POR_REMETENTE": 20,
+    "WHATSAPP_2B_MARCAS_POR_REMETENTE": 1_000,
+    "WHATSAPP_2B_ATIVOS_GLOBAIS": 1_000,
+    "WHATSAPP_2B_MARCAS_GLOBAIS": 100_000,
+    "WHATSAPP_2B_IDADE_MAXIMA_SEGUNDOS": 7 * 24 * 60 * 60,
+    "WHATSAPP_2B_ADIANTAMENTO_SEGUNDOS": 60,
+    # Processamento do inbox
+    "WHATSAPP_2B_LEASE_SEGUNDOS": 60,
+    "WHATSAPP_2B_MAX_TENTATIVAS": 5,
+    "WHATSAPP_2B_PRAZO_SEGUNDOS": 24 * 60 * 60,
+    "WHATSAPP_2B_TIMEOUT_EXTRACAO_SEGUNDOS": 15,
+    "WHATSAPP_2B_BACKOFF_BASE_SEGUNDOS": 2,
+    "WHATSAPP_2B_BACKOFF_MAX_SEGUNDOS": 300,
+    # Envio (outbox)
+    "WHATSAPP_2B_ENVIO_LEASE_SEGUNDOS": 30,
+    "WHATSAPP_2B_ENVIO_MAX_TENTATIVAS": 5,
+    "WHATSAPP_2B_ENVIO_PRAZO_HTTP_SEGUNDOS": 10,
+    "WHATSAPP_2B_ENVIO_ESPERA_LOCKS_SEGUNDOS": 5,
+    "WHATSAPP_2B_ENVIO_BACKOFF_BASE_SEGUNDOS": 2,
+    "WHATSAPP_2B_ENVIO_BACKOFF_MAX_SEGUNDOS": 300,
+    # Retenção das marcas de deduplicação
+    "WHATSAPP_2B_RETENCAO_SEGUNDOS": 8 * 24 * 60 * 60,
+    "WHATSAPP_2B_LIMPEZA_LIMITE": 500,
+}
+
 
 class Settings:
     """Configuracoes centralizadas da aplicacao.
@@ -74,6 +110,72 @@ class Settings:
         )
         self.WHATSAPP_API_VERSION: str = os.getenv(
             "WHATSAPP_API_VERSION", "v22.0"
+        )
+
+        # ─── Fila durável do WhatsApp (fatia 2b) ──────
+        # Defaults = contrato aprovado no plano 04-03. Os testes injetam
+        # valores reduzidos pelas Politica* do worker, não por aqui.
+        for nome, padrao in WHATSAPP_2B_PADROES.items():
+            setattr(self, nome, self._inteiro(nome, padrao))
+        self._validar_whatsapp_2b()
+
+    @staticmethod
+    def _inteiro(nome: str, padrao: int) -> int:
+        bruto = os.getenv(nome)
+        if bruto is None or bruto == "":
+            return padrao
+        try:
+            return int(bruto)
+        except ValueError:
+            raise RuntimeError(f"{nome} deve ser um inteiro.") from None
+
+    def _validar_whatsapp_2b(self) -> None:
+        """Fail-fast para combinações que quebrariam o contrato da fila."""
+
+        def exigir(condicao: bool, mensagem: str) -> None:
+            if not condicao:
+                raise RuntimeError(f"Configuração WHATSAPP_2B inválida: {mensagem}")
+
+        valor = self.__dict__
+        for nome in WHATSAPP_2B_PADROES:
+            minimo = 0 if nome == "WHATSAPP_2B_ADIANTAMENTO_SEGUNDOS" else 1
+            exigir(valor[nome] >= minimo, f"{nome} deve ser >= {minimo}.")
+        exigir(
+            valor["WHATSAPP_2B_ATIVOS_POR_REMETENTE"] <= valor["WHATSAPP_2B_ATIVOS_GLOBAIS"],
+            "ATIVOS_POR_REMETENTE não pode exceder ATIVOS_GLOBAIS.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_MARCAS_POR_REMETENTE"] <= valor["WHATSAPP_2B_MARCAS_GLOBAIS"],
+            "MARCAS_POR_REMETENTE não pode exceder MARCAS_GLOBAIS.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_LEASE_SEGUNDOS"] > valor["WHATSAPP_2B_TIMEOUT_EXTRACAO_SEGUNDOS"],
+            "LEASE_SEGUNDOS deve exceder TIMEOUT_EXTRACAO_SEGUNDOS.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_ENVIO_LEASE_SEGUNDOS"]
+            > valor["WHATSAPP_2B_ENVIO_PRAZO_HTTP_SEGUNDOS"]
+            + valor["WHATSAPP_2B_ENVIO_ESPERA_LOCKS_SEGUNDOS"],
+            "ENVIO_LEASE_SEGUNDOS deve exceder ENVIO_PRAZO_HTTP_SEGUNDOS + ENVIO_ESPERA_LOCKS_SEGUNDOS.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_PRAZO_SEGUNDOS"] <= JANELA_TEXTO_META_SEGUNDOS,
+            "PRAZO_SEGUNDOS não pode passar da janela de texto de 24 h.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_RETENCAO_SEGUNDOS"] >= RETENCAO_MINIMA_SEGUNDOS,
+            "RETENCAO_SEGUNDOS deve ser de pelo menos 8 dias.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_RETENCAO_SEGUNDOS"]
+            >= valor["WHATSAPP_2B_IDADE_MAXIMA_SEGUNDOS"] + JANELA_TEXTO_META_SEGUNDOS,
+            "RETENCAO_SEGUNDOS deve cobrir IDADE_MAXIMA_SEGUNDOS mais 24 h.",
+        )
+        exigir(
+            valor["WHATSAPP_2B_BACKOFF_BASE_SEGUNDOS"] <= valor["WHATSAPP_2B_BACKOFF_MAX_SEGUNDOS"]
+            and valor["WHATSAPP_2B_ENVIO_BACKOFF_BASE_SEGUNDOS"]
+            <= valor["WHATSAPP_2B_ENVIO_BACKOFF_MAX_SEGUNDOS"],
+            "BACKOFF_BASE não pode exceder BACKOFF_MAX.",
         )
 
     @staticmethod
