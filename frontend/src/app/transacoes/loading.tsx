@@ -6,8 +6,8 @@ export default function TransacoesLoading() {
     <AppShell ativo="transacoes">
       <EstadoTela
         variante="loading"
-        titulo="Carregando transacoes"
-        descricao="Preparando historico, filtros e valores do periodo."
+        titulo="Carregando transações"
+        descricao="Preparando histórico, filtros e valores do período."
       />
     </AppShell>
   );

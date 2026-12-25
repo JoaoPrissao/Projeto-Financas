@@ -46,7 +46,7 @@ function filtrarPorContratoApi(
 function autenticarMock(email: string, senha: string): SessaoAutenticada {
   const emailNormalizado = email.trim().toLowerCase();
   if (emailNormalizado !== usuarioMock.email || senha !== "senha-forte-123") {
-    throw new Error("Email ou senha invalidos.");
+    throw new Error("Email ou senha inválidos.");
   }
 
   return {
@@ -75,6 +75,9 @@ export const fonteDadosMock: FonteDados = {
   },
   async refresh() {
     return tokensMock;
+  },
+  async logout() {
+    // Sem estado a revogar no mock.
   },
   async obterUsuarioAtual() {
     return usuarioMock;

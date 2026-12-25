@@ -66,7 +66,7 @@ describe("RelatoriosPage", () => {
   it("renderiza os insights reais sem selo demo no bloco", async () => {
     render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
 
-    const blocoLeituras = screen.getByText("Leituras do mes").closest("article");
+    const blocoLeituras = screen.getByText("Leituras do mês").closest("article");
     expect(blocoLeituras).not.toBeNull();
     expect(within(blocoLeituras!).queryByText("demo")).not.toBeInTheDocument();
     expect(screen.getByText("Resultado positivo")).toBeVisible();
@@ -81,6 +81,25 @@ describe("RelatoriosPage", () => {
 
     render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
 
-    expect(screen.getByText(/sem leituras para o mes/i)).toBeVisible();
+    expect(screen.getByText(/sem leituras para o mês/i)).toBeVisible();
+  });
+
+  it("usa textos acentuados nos títulos e no seletor de período", async () => {
+    render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getAllByText("Relatórios").length).toBeGreaterThan(0);
+    expect(screen.getByText("Evolução mensal")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Mês" })).toBeVisible();
+  });
+
+  it("deixa os quadros e o gráfico encolherem no celular sem vazar a página", async () => {
+    render(await RelatoriosPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByTestId("quadro-evolucao")).toHaveClass(
+      "min-w-0",
+      "overflow-hidden",
+    );
+    expect(screen.getByTestId("quadro-categorias")).toHaveClass("min-w-0");
+    expect(screen.getByTestId("grafico-evolucao")).toHaveClass("min-w-0", "gap-1");
   });
 });

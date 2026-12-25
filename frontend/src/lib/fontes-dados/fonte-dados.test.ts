@@ -34,6 +34,10 @@ describe("fonteDadosMock", () => {
     expect(sessao.tokens.token_type).toBe("bearer");
   });
 
+  it("logout do mock nao faz nada", async () => {
+    await expect(fonteDadosMock.logout("x")).resolves.toBeUndefined();
+  });
+
   it("simula criacao de transacao sem persistir na listagem mock", async () => {
     const transacao = await fonteDadosMock.criarTransacao({
       tipo: "despesa",
@@ -452,6 +456,24 @@ describe("fetchJson via fonteDadosApi", () => {
         }),
       }),
     );
+  });
+
+  it("envia POST /auth/logout com o refresh e aceita 204", async () => {
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
+
+    await expect(fonteDadosApi.logout("refresh-api")).resolves.toBeUndefined();
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "http://localhost:8000/api/v1/auth/logout",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ refresh_token: "refresh-api" }),
+      }),
+    );
+    const cabecalhos = fetchSpy.mock.calls[0]?.[1]?.headers as Record<string, string>;
+    expect(cabecalhos).not.toHaveProperty("Authorization");
   });
 
   it("envia DELETE /whatsapp/canal sem exigir corpo na resposta", async () => {

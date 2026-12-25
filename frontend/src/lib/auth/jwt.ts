@@ -9,7 +9,7 @@ export type PayloadSessao = JWTPayload & {
 function segredo(): Uint8Array {
   const chave = process.env.AUTH_SECRET_KEY;
   if (!chave) {
-    throw new Error("AUTH_SECRET_KEY nao configurada.");
+    throw new Error("AUTH_SECRET_KEY não configurada.");
   }
   return new TextEncoder().encode(chave);
 }

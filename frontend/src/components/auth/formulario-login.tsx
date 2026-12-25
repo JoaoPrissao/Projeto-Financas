@@ -35,7 +35,7 @@ export function FormularioLogin({ onLoginSucesso }: FormularioLoginProps) {
 
       if (!resposta.ok) {
         const dados = await resposta.json().catch(() => ({}));
-        setErro(dados.erro ?? "Nao foi possivel entrar.");
+        setErro(dados.erro ?? "Não foi possível entrar.");
         return;
       }
 
@@ -45,7 +45,7 @@ export function FormularioLogin({ onLoginSucesso }: FormularioLoginProps) {
         window.location.assign("/dashboard");
       }
     } catch {
-      setErro("Nao foi possivel entrar.");
+      setErro("Não foi possível entrar.");
     } finally {
       setCarregando(false);
     }

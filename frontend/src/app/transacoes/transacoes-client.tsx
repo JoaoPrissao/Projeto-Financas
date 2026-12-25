@@ -33,7 +33,7 @@ export function TransacoesClient({ transacoes }: TransacoesClientProps) {
         transacoes={transacoesFiltradas}
         vazio={{
           titulo: "Nenhum resultado encontrado",
-          descricao: "Ajuste busca ou tipo para ampliar o historico exibido.",
+          descricao: "Ajuste busca ou tipo para ampliar o histórico exibido.",
         }}
       />
     </>

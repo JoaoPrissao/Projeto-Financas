@@ -6,8 +6,8 @@ export default function RelatoriosLoading() {
     <AppShell ativo="relatorios">
       <EstadoTela
         variante="loading"
-        titulo="Carregando relatorios"
-        descricao="Montando evolucao mensal, categorias e leituras do periodo."
+        titulo="Carregando relatórios"
+        descricao="Montando evolução mensal, categorias e leituras do período."
       />
     </AppShell>
   );

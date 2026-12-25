@@ -1,0 +1,136 @@
+# Deploy de produção (OPS-02). Rodar da raiz do repositório:
+#   docker compose -f deploy/docker-compose.prod.yml <comando>
+# Os segredos vêm de deploy/.env (o modelo está em deploy/README.md).
+name: financas-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - interna
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile.prod
+    image: financas-backend:prod
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Só o Caddy (IP fixo da rede interna) pode informar o IP real do cliente.
+      # Fica aqui, e não no .env, para não desalinhar do ipv4_address do caddy.
+      FORWARDED_ALLOW_IPS: "172.30.0.10"
+      # `environment` sobrepõe o `env_file`. O processo web não usa as credenciais do
+      # dono do banco (superusuário, passa por cima da RLS): só o migrar e o db.
+      DATABASE_URL_ADMIN: ""
+      POSTGRES_PASSWORD: ""
+      APP_DB_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Roda à mão antes do primeiro `up` e a cada versão nova:
+  #   docker compose -f deploy/docker-compose.prod.yml --profile migrar run --rm migrar
+  migrar:
+    profiles: ["migrar"]
+    image: financas-backend:prod
+    restart: "no"
+    env_file: .env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+
+  # Worker da fatia 2b. Só depois da OPS-01 (conta e número na Meta).
+  whatsapp-worker:
+    profiles: ["whatsapp"]
+    image: financas-backend:prod
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "app.whatsapp_worker"]
+    environment:
+      # Como no backend: sem as credenciais do dono do banco.
+      DATABASE_URL_ADMIN: ""
+      POSTGRES_PASSWORD: ""
+      APP_DB_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interna
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_FONTE_DADOS: api
+        NEXT_PUBLIC_API_URL: http://backend:8000/api/v1
+        NEXT_PUBLIC_WHATSAPP_NUMERO: "${WHATSAPP_NUMERO_EXIBIDO:-}"
+    image: financas-frontend:prod
+    restart: unless-stopped
+    environment:
+      AUTH_SECRET_KEY: ${SECRET_KEY}
+    depends_on:
+      - backend
+    networks:
+      - interna
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      interna:
+        ipv4_address: 172.30.0.10
+
+networks:
+  interna:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

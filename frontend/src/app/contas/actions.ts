@@ -44,7 +44,7 @@ export async function criarContaAction(
       redirect("/login");
     }
     return {
-      erro: erro instanceof Error ? erro.message : "Nao foi possivel criar a conta.",
+      erro: erro instanceof Error ? erro.message : "Não foi possível criar a conta.",
     };
   }
 

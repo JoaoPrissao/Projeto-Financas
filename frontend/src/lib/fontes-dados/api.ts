@@ -141,6 +141,12 @@ export const fonteDadosApi: FonteDados = {
       body: JSON.stringify({ refresh_token: refreshToken }),
     });
   },
+  async logout(refreshToken) {
+    await fetchSemCorpo("/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+  },
   async obterUsuarioAtual(accessToken) {
     return fetchJson<Usuario>("/auth/me", { accessToken });
   },
