@@ -8,7 +8,7 @@ export default function OrcamentosError({ reset }: { reset: () => void }) {
     <AppShell ativo="orcamentos">
       <EstadoTela
         variante="erro"
-        titulo="Nao foi possivel carregar os orcamentos"
+        titulo="Não foi possível carregar os orçamentos"
         descricao="Tente novamente para atualizar limites e status dos envelopes."
         acao={{ label: "Tentar novamente", onClick: reset }}
       />

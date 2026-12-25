@@ -34,7 +34,7 @@ export async function criarOrcamentoAction(
       erro:
         erro instanceof Error
           ? erro.message
-          : "Nao foi possivel criar o orcamento.",
+          : "Não foi possível criar o orçamento.",
     };
   }
 

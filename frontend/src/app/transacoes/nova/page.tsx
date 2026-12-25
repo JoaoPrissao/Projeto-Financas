@@ -18,10 +18,10 @@ export default async function NovaTransacaoPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <section>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Lancamento rapido
+            Lançamento rápido
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            Nova transacao
+            Nova transação
           </h1>
         </section>
         <FormularioTransacao categorias={categorias} contas={contas} />

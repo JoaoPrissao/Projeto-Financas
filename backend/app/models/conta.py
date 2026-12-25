@@ -14,6 +14,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKey,
+    Index,
     Numeric,
     SmallInteger,
     String,
@@ -48,6 +49,13 @@ class Conta(Base, UUIDMixin, TimestampMixin):
         CheckConstraint(
             "dia_vencimento IS NULL OR dia_vencimento BETWEEN 1 AND 28",
             name="ck_contas_dia_vencimento",
+        ),
+        # Nome único por tenant, sem diferenciar caixa nem espaços nas pontas.
+        Index(
+            "uq_contas_tenant_nome",
+            "tenant_id",
+            text("lower(btrim(nome))"),
+            unique=True,
         ),
     )
 

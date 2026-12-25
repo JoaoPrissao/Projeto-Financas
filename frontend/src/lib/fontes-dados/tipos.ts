@@ -44,6 +44,7 @@ export type FonteDados = {
   login: (credenciais: CredenciaisLogin) => Promise<SessaoAutenticada>;
   signup: (credenciais: CredenciaisSignup) => Promise<SessaoAutenticada>;
   refresh: (refreshToken: string) => Promise<AuthTokens>;
+  logout: (refreshToken: string) => Promise<void>;
   obterUsuarioAtual: (accessToken: string) => Promise<Usuario>;
   listarCategorias: (accessToken?: string) => Promise<Categoria[]>;
   listarContas: (accessToken?: string) => Promise<Conta[]>;

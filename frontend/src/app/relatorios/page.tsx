@@ -29,7 +29,7 @@ const nomesMes = [
 ];
 
 const periodos: { valor: GranularidadeRelatorio; rotulo: string }[] = [
-  { valor: "mes", rotulo: "Mes" },
+  { valor: "mes", rotulo: "Mês" },
   { valor: "trimestre", rotulo: "Trimestre" },
   { valor: "ano", rotulo: "Ano" },
 ];
@@ -67,7 +67,7 @@ export default async function RelatoriosPage({
         <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              Relatorios
+              Relatórios
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
               Leitura financeira
@@ -77,11 +77,14 @@ export default async function RelatoriosPage({
         </section>
 
         <section className="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
-          <article className="rounded-xl border border-border bg-card p-5">
+          <article
+            data-testid="quadro-evolucao"
+            className="min-w-0 overflow-hidden rounded-xl border border-border bg-card p-5"
+          >
             <div className="flex items-center justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                  Evolucao mensal
+                  Evolução mensal
                 </p>
                 <p className="mt-2 font-mono text-2xl font-medium tracking-[-0.02em]">
                   {formatarMoeda(resultadoAtual)}
@@ -94,13 +97,16 @@ export default async function RelatoriosPage({
               ) : null}
             </div>
 
-            <div className="mt-8 flex h-72 items-end gap-4">
+            <div
+              data-testid="grafico-evolucao"
+              className="mt-8 flex h-72 min-w-0 items-end gap-1 sm:gap-4"
+            >
               {evolucaoMensal.map((item) => (
                 <div
                   key={`${item.ano}-${item.mes}`}
-                  className="flex h-full flex-1 flex-col justify-end gap-2"
+                  className="flex h-full min-w-0 flex-1 flex-col justify-end gap-2"
                 >
-                  <div className="flex h-full items-end gap-1.5">
+                  <div className="flex h-full min-w-0 items-end gap-0.5 sm:gap-1.5">
                     <div
                       className="w-full rounded-t-sm bg-[#63B584]"
                       style={{
@@ -116,7 +122,7 @@ export default async function RelatoriosPage({
                       title={`Despesas ${formatarMoeda(item.despesas)}`}
                     />
                   </div>
-                  <span className="text-center font-mono text-xs text-muted-foreground">
+                  <span className="truncate text-center font-mono text-[10px] text-muted-foreground sm:text-xs">
                     {nomesMes[item.mes - 1]}
                   </span>
                 </div>
@@ -135,9 +141,12 @@ export default async function RelatoriosPage({
             </div>
           </article>
 
-          <article className="rounded-xl border border-border bg-card p-5">
+          <article
+            data-testid="quadro-categorias"
+            className="min-w-0 rounded-xl border border-border bg-card p-5"
+          >
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
                   Gastos por categoria
                 </p>
@@ -145,7 +154,7 @@ export default async function RelatoriosPage({
                   {formatarMoeda(totalDespesas)}
                 </p>
               </div>
-              <div className="inline-flex rounded-lg border border-border bg-card p-1">
+              <div className="inline-flex max-w-full shrink-0 rounded-lg border border-border bg-card p-1">
                 {periodos.map((periodo) => (
                   <Link
                     key={periodo.valor}
@@ -166,7 +175,9 @@ export default async function RelatoriosPage({
                 gastosPorCategoria.map((item) => (
                   <div key={item.categoria}>
                     <div className="flex items-center justify-between gap-3 text-sm">
-                      <span className="font-semibold">{item.categoria}</span>
+                      <span className="min-w-0 truncate font-semibold">
+                        {item.categoria}
+                      </span>
                       <span className="font-mono text-muted-foreground">
                         {formatarMoeda(item.valor)}
                       </span>
@@ -184,7 +195,7 @@ export default async function RelatoriosPage({
                 ))
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Sem gastos no periodo.
+                  Sem gastos no período.
                 </p>
               )}
             </div>
@@ -194,7 +205,7 @@ export default async function RelatoriosPage({
         <section>
           <article className="rounded-xl border border-border bg-card p-5">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              Leituras do mes
+              Leituras do mês
             </p>
             {insightsFinanceiros.length > 0 ? (
               <div className="mt-5 grid gap-3">
@@ -214,8 +225,8 @@ export default async function RelatoriosPage({
               </div>
             ) : (
               <p className="mt-5 text-sm text-muted-foreground">
-                Sem leituras para o mes ainda. Registre transacoes para ver
-                analises aqui.
+                Sem leituras para o mês ainda. Registre transações para ver
+                análises aqui.
               </p>
             )}
           </article>

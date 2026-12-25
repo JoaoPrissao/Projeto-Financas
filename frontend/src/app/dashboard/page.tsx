@@ -19,7 +19,7 @@ export default async function DashboardPage() {
         <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              Visao geral
+              Visão geral
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
               Dashboard financeiro
@@ -29,13 +29,13 @@ export default async function DashboardPage() {
             href="/transacoes/nova"
             className="inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90 lg:hidden"
           >
-            Nova transacao
+            Nova transação
           </Link>
         </section>
 
         <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <CartaoKpi
-            titulo="Resultado do mes"
+            titulo="Resultado do mês"
             valor={formatarMoeda(resumo.resultado)}
             descricao="Receitas menos despesas"
             tom={resumo.resultado >= 0 ? "positivo" : "negativo"}
@@ -53,15 +53,15 @@ export default async function DashboardPage() {
             tom="negativo"
           />
           <CartaoKpi
-            titulo="Lancamentos"
+            titulo="Lançamentos"
             valor={String(resumo.quantidade)}
-            descricao="Lancamentos no periodo"
+            descricao="Lançamentos no período"
             tom="neutro"
           />
         </section>
 
         <section className="grid gap-4 xl:grid-cols-[360px_1fr]">
-          <article className="rounded-xl border border-border bg-card p-5">
+          <article className="min-w-0 rounded-xl border border-border bg-card p-5">
             <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Gastos - 6 meses
             </p>
@@ -91,13 +91,13 @@ export default async function DashboardPage() {
             </div>
           </article>
 
-          <section className="space-y-3">
+          <section className="min-w-0 space-y-3">
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-xl font-semibold tracking-tight">
-                Ultimas transacoes
+                Últimas transações
               </h2>
               <Link href="/transacoes" className="text-sm font-semibold text-primary">
-                Ver historico
+                Ver histórico
               </Link>
             </div>
             <ListaTransacoes transacoes={ultimasTransacoes} />
@@ -109,7 +109,7 @@ export default async function DashboardPage() {
             <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-center">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-primary">
-                  Proximo sinal operacional
+                  Próximo sinal operacional
                 </p>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   Ambiente demo - dados de exemplo.

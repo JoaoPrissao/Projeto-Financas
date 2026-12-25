@@ -10,9 +10,16 @@ Alinhados ao contrato que o frontend já modela em
 
 import uuid
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 
 def _normaliza_nome_tag(nome: str) -> str:
@@ -69,7 +76,11 @@ class ContaCreate(BaseModel):
     banco, validada aqui pra devolver 422 legível em vez de estourar
     IntegrityError (500) na constraint."""
 
-    nome: str = Field(min_length=1, max_length=120)
+    # Espaços nas pontas saem antes da validação: "   " vira "" e dá 422, e
+    # "Nubank " não escapa da unicidade por nome.
+    nome: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    ]
     tipo: Literal["corrente", "poupanca", "carteira", "cartao_credito"]
     saldo_inicial: float = 0
     limite: float | None = None

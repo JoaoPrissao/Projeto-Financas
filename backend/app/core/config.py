@@ -11,6 +11,8 @@ Referencia Gerezin: backend/security.py (SECRET_KEY, ADMIN_USERNAME)
 """
 
 import os
+from urllib.parse import urlsplit
+
 from dotenv import load_dotenv
 
 # Carrega .env antes de tudo
@@ -53,6 +55,31 @@ WHATSAPP_2B_PADROES: dict[str, int] = {
 }
 
 
+def _origens_cors(bruto: str) -> list[str]:
+    """Lista de origens `http(s)://host[:porta]`, sem caminho. Vazia é válida
+    (o BFF do Next fala com o backend pelo servidor e não precisa de CORS)."""
+    origens: list[str] = []
+    for item in bruto.split(","):
+        origem = item.strip()
+        if not origem:
+            continue
+        partes = urlsplit(origem)
+        valida = (
+            partes.scheme in {"http", "https"}
+            and bool(partes.hostname)
+            and partes.path == ""
+            and partes.query == ""
+            and partes.fragment == ""
+        )
+        if not valida:
+            raise RuntimeError(
+                f"CORS_ORIGINS inválida: {origem!r}. Use http(s)://host[:porta], "
+                "sem caminho e sem '*'."
+            )
+        origens.append(origem)
+    return origens
+
+
 class Settings:
     """Configuracoes centralizadas da aplicacao.
 
@@ -81,10 +108,10 @@ class Settings:
         )
 
         # ─── CORS ─────────────────────────────────────
-        cors_raw = os.getenv("CORS_ORIGINS", "http://localhost:3000")
-        self.CORS_ORIGINS: list[str] = [
-            origin.strip() for origin in cors_raw.split(",")
-        ]
+        # Validada no startup: `*` com credenciais refletiria qualquer origem.
+        self.CORS_ORIGINS: list[str] = _origens_cors(
+            os.getenv("CORS_ORIGINS", "http://localhost:3000")
+        )
 
         # ─── Ambiente ─────────────────────────────────
         # "dev" | "test" | "prod". Controla a exposição do canal simulado.
@@ -118,6 +145,24 @@ class Settings:
         for nome, padrao in WHATSAPP_2B_PADROES.items():
             setattr(self, nome, self._inteiro(nome, padrao))
         self._validar_whatsapp_2b()
+
+        # ─── Limites de autenticação ──────────────────
+        # Em memória do processo (core/limitador.py). Plano 06-04, SEG-01.
+        self.LIMITE_LOGIN_FALHAS: int = self._inteiro_minimo("LIMITE_LOGIN_FALHAS", 5)
+        self.LIMITE_LOGIN_JANELA_SEGUNDOS: int = self._inteiro_minimo(
+            "LIMITE_LOGIN_JANELA_SEGUNDOS", 900
+        )
+        self.LIMITE_SIGNUP_POR_IP: int = self._inteiro_minimo("LIMITE_SIGNUP_POR_IP", 10)
+        self.LIMITE_SIGNUP_JANELA_SEGUNDOS: int = self._inteiro_minimo(
+            "LIMITE_SIGNUP_JANELA_SEGUNDOS", 3600
+        )
+
+    @classmethod
+    def _inteiro_minimo(cls, nome: str, padrao: int) -> int:
+        valor = cls._inteiro(nome, padrao)
+        if valor < 1:
+            raise RuntimeError(f"{nome} deve ser >= 1.")
+        return valor
 
     @staticmethod
     def _inteiro(nome: str, padrao: int) -> int:

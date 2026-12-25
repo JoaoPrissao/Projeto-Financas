@@ -38,12 +38,12 @@ export function ListaTransacoes({ transacoes, vazio }: ListaTransacoesProps) {
   if (transacoes.length === 0) {
     return (
       <EstadoTela
-        titulo={vazio?.titulo ?? "Nenhuma transacao encontrada"}
+        titulo={vazio?.titulo ?? "Nenhuma transação encontrada"}
         descricao={
           vazio?.descricao ??
-          "Quando houver lancamentos no periodo, eles aparecem aqui."
+          "Quando houver lançamentos no período, eles aparecem aqui."
         }
-        acao={{ href: "/transacoes/nova", label: "Nova transacao" }}
+        acao={{ href: "/transacoes/nova", label: "Nova transação" }}
       />
     );
   }
@@ -56,7 +56,7 @@ export function ListaTransacoes({ transacoes, vazio }: ListaTransacoesProps) {
             key={transacao.id}
             className="grid gap-3 px-5 py-4 transition-colors hover:bg-secondary/60 sm:grid-cols-[1fr_auto] sm:items-center"
           >
-            <div>
+            <div className="min-w-0 break-words">
               <p className="font-semibold">{transacao.descricao}</p>
               <p className="text-sm text-muted-foreground">
                 {transacao.categoria ?? "Sem categoria"} - {transacao.conta} -{" "}

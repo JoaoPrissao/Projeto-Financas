@@ -49,7 +49,7 @@ export function FormularioTransacao({
         </select>
       </label>
       <label className="grid gap-2" htmlFor="descricao-transacao">
-        <span className="text-sm font-semibold">Descricao</span>
+        <span className="text-sm font-semibold">Descrição</span>
         <input
           id="descricao-transacao"
           name="descricao"
@@ -132,7 +132,7 @@ export function FormularioTransacao({
         disabled={pendente}
         className="rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
       >
-        {pendente ? "Registrando..." : "Registrar transacao"}
+        {pendente ? "Registrando..." : "Registrar transação"}
       </button>
     </form>
   );

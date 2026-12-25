@@ -169,6 +169,19 @@ async def _limpa_dados(admin_engine):
         await c.execute(text("DELETE FROM tenants"))
 
 
+@pytest.fixture(autouse=True)
+def _zera_limitadores():
+    """Os limitadores de login/signup são globais do módulo; os testes fazem
+    centenas de signups do mesmo IP, então cada teste começa e termina zerado."""
+    from app.core import limitador
+
+    limitador.limitador_login.limpar()
+    limitador.limitador_signup.limpar()
+    yield
+    limitador.limitador_login.limpar()
+    limitador.limitador_signup.limpar()
+
+
 @pytest_asyncio.fixture
 async def client(app_engine):
     """AsyncClient sobre o app FastAPI real, com o banco apontado para

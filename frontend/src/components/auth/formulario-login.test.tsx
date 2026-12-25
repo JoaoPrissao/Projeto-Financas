@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FormularioLogin } from "./formulario-login";
@@ -53,5 +53,32 @@ describe("FormularioLogin", () => {
     expect(
       await screen.findByText("Email ou senha invalidos."),
     ).toBeInTheDocument();
+  });
+
+  it("mostra botao Entrando... desabilitado durante a requisicao e chama onLoginSucesso ao resolver", async () => {
+    const onLoginSucesso = vi.fn();
+    let resolverFetch: (resposta: Response) => void = () => {};
+    const promessaFetch = new Promise<Response>((resolve) => {
+      resolverFetch = resolve;
+    });
+    vi.spyOn(global, "fetch").mockReturnValue(promessaFetch);
+
+    render(<FormularioLogin onLoginSucesso={onLoginSucesso} />);
+
+    await userEvent.type(screen.getByLabelText("Email"), "joao@email.com");
+    await userEvent.type(screen.getByLabelText("Senha"), "senha-forte-123");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    const botaoEntrando = screen.getByRole("button", { name: "Entrando..." });
+    expect(botaoEntrando).toBeInTheDocument();
+    expect(botaoEntrando).toBeDisabled();
+
+    await act(async () => {
+      resolverFetch(
+        new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      );
+    });
+
+    await waitFor(() => expect(onLoginSucesso).toHaveBeenCalledOnce());
   });
 });
