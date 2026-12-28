@@ -18,11 +18,11 @@ def test_segredos_sao_strings():
 
 
 def test_defaults_do_webhook_meta():
-    # APP_SECRET e VERIFY_TOKEN são fixados pelo conftest (a suíte do webhook
-    # assina/verifica com eles); TOKEN e PHONE_NUMBER_ID não são setados, então
-    # exercem o default vazio do Settings, e API_VERSION o default "v22.0".
+    # APP_SECRET, VERIFY_TOKEN e PHONE_NUMBER_ID são fixados pelo conftest (a
+    # suíte do webhook assina/verifica e monta payloads com eles); TOKEN não é
+    # setado, então exerce o default vazio do Settings, e API_VERSION o "v22.0".
     assert settings.WHATSAPP_APP_SECRET == "test-app-secret"
     assert settings.WHATSAPP_VERIFY_TOKEN == "test-verify-token"
     assert settings.WHATSAPP_TOKEN == ""
-    assert settings.WHATSAPP_PHONE_NUMBER_ID == ""
+    assert settings.WHATSAPP_PHONE_NUMBER_ID == "123456"
     assert settings.WHATSAPP_API_VERSION == "v22.0"

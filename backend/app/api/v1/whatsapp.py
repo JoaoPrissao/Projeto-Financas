@@ -1,7 +1,7 @@
 """whatsapp.py — Rotas do bot (/api/v1/whatsapp).
 
 parear/canal são autenticadas (JWT + RLS). simulacao é o canal de
-desenvolvimento: pré-tenant (get_db bruto), bloqueada em produção (404) e
+desenvolvimento: pré-tenant, bloqueada em produção (404) e
 protegida por segredo compartilhado.
 """
 
@@ -13,7 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import get_session_factory
 from app.core.deps import get_db_com_tenant
 from app.schemas.whatsapp import (
     CanalStatus,
@@ -23,7 +23,7 @@ from app.schemas.whatsapp import (
     SimulacaoResponse,
 )
 from app.services.whatsapp_extrator import Extrator, get_criar_extrator
-from app.services.whatsapp_service import processar_mensagem
+from app.services.whatsapp_service import processar_com_sessoes
 
 router = APIRouter()
 
@@ -95,7 +95,18 @@ async def status_canal(db: AsyncSession = Depends(get_db_com_tenant)):
 @router.delete("/canal", status_code=status.HTTP_204_NO_CONTENT)
 async def desparear(db: AsyncSession = Depends(get_db_com_tenant)):
     """Remove o(s) vínculo(s) do tenant. Idempotente (sem vínculo -> 204)."""
-    await db.execute(text("DELETE FROM canais_whatsapp"))
+    telefones = (await db.scalars(text(
+        "SELECT telefone FROM canais_whatsapp ORDER BY telefone"
+    ))).all()
+    for telefone in telefones:
+        await db.execute(
+            text("SELECT public.whatsapp_travar_telefone(:telefone)"), {"telefone": telefone},
+        )
+    if telefones:
+        await db.execute(
+            text("DELETE FROM canais_whatsapp WHERE telefone = ANY(:telefones)"),
+            {"telefones": telefones},
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -103,7 +114,7 @@ async def desparear(db: AsyncSession = Depends(get_db_com_tenant)):
 async def simulacao(
     payload: SimulacaoRequest,
     x_simulacao_secret: str | None = Header(default=None),
-    db: AsyncSession = Depends(get_db),
+    fabrica=Depends(get_session_factory),
     criar_extrator: Callable[[], Extrator] = Depends(get_criar_extrator),
 ):
     """Canal simulado (dev-only). Faz o papel do WhatsApp: recebe (telefone,
@@ -117,7 +128,7 @@ async def simulacao(
     ):
         raise HTTPException(status_code=401, detail="Segredo inválido.")
 
-    resposta = await processar_mensagem(
-        db, criar_extrator, payload.telefone, payload.texto
+    resposta = await processar_com_sessoes(
+        fabrica, criar_extrator, payload.telefone, payload.texto
     )
     return {"resposta": resposta}

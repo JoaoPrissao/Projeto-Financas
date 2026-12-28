@@ -22,8 +22,25 @@ services:
     container_name: financas-backend
     restart: unless-stopped
     env_file: .env
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--no-access-log"]
     ports:
       - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Worker da fatia 2b. Fora do `up` padrão: docker compose --profile whatsapp-worker up whatsapp-worker
+  whatsapp-worker:
+    profiles: ["whatsapp-worker"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: financas-whatsapp-worker
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "app.whatsapp_worker"]
     volumes:
       - ./backend:/app
     depends_on:

@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date
+from dataclasses import asdict, dataclass
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Callable
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.engine import Row
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.deps import aplicar_tenant
 from app.services.whatsapp_dominio import (
@@ -24,10 +27,10 @@ from app.services.whatsapp_dominio import (
     extrair_codigo,
     mapear_categoria,
     normaliza_telefone,
+    resolver_nome,
     resumo_intencao,
 )
-from app.services.whatsapp_emissor import EmissorWhatsapp
-from app.services.whatsapp_extrator import ContextoExtracao, Extrator
+from app.services.whatsapp_extrator import ContextoExtracao, Extrator, ResultadoExtracao
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +48,9 @@ _MSG_CONECTADO = (
 )
 _MSG_NAO_ENTENDI = "Não entendi. Tente algo como 'gastei 50 no mercado'."
 MSG_SO_TEXTO = "Por ora só entendo texto — ex.: 'gastei 50 no mercado'."
+_MSG_CONTA_INDISPONIVEL = (
+    "A conta escolhida não está mais disponível. Envie a mensagem novamente."
+)
 
 
 def _hoje() -> date:
@@ -57,97 +63,168 @@ def _como_dict(valor) -> dict:
     return valor if isinstance(valor, dict) else json.loads(valor)
 
 
+@dataclass(frozen=True)
+class Vinculo:
+    id: UUID
+    tenant_id: UUID
+    conta_id: UUID
+    geracao: UUID
+
+
+@dataclass(frozen=True)
+class RespostaDominio:
+    texto: str
+    pareou: bool = False
+
+
+@dataclass(frozen=True)
+class PreparacaoExtracao:
+    vinculo: Vinculo
+    conversa: Row | None
+    pendente: bool
+    contexto: ContextoExtracao
+
+
+async def travar_vinculo(db: AsyncSession, telefone: str) -> Vinculo | None:
+    canal = (await db.execute(
+        text("SELECT * FROM public.whatsapp_travar_canal(:telefone)"),
+        {"telefone": telefone},
+    )).one_or_none()
+    if canal is None or not canal.ativo:
+        return None
+    return Vinculo(canal.id, canal.tenant_id, canal.conta_padrao_id, canal.geracao)
+
+
+async def _ler_conversa(db: AsyncSession, telefone: str) -> Row | None:
+    return (await db.execute(text(
+        "SELECT id, estado, intencao, expira_em, updated_at "
+        "FROM conversas_bot WHERE telefone = :telefone"
+    ), {"telefone": telefone})).one_or_none()
+
+
+async def preparar_mensagem(
+    db: AsyncSession,
+    telefone: str,
+    mensagem: str,
+    vinculo: Vinculo | None,
+    admitida_em: datetime,
+    *,
+    enviada_em: datetime | None = None,
+) -> RespostaDominio | PreparacaoExtracao:
+    """Sob a guarda do telefone, resolve ações locais ou captura contexto para o extrator."""
+    if vinculo is None:
+        codigo = extrair_codigo(mensagem)
+        if codigo is None:
+            return RespostaDominio(_MSG_ONBOARDING)
+        tenant = await db.scalar(text(
+            "SELECT tenant_id FROM public.whatsapp_consumir_codigo(:codigo, :telefone)"
+        ), {"codigo": codigo, "telefone": telefone})
+        if tenant is None:
+            return RespostaDominio(_MSG_CODIGO_INVALIDO)
+        return RespostaDominio(_MSG_CONECTADO, pareou=True)
+
+    await aplicar_tenant(db, vinculo.tenant_id)
+    conversa = await _ler_conversa(db, telefone)
+    pendente = bool(
+        conversa is not None
+        and conversa.estado == "aguardando_confirmacao"
+        and conversa.expira_em is not None
+        and conversa.updated_at <= admitida_em < conversa.expira_em
+    )
+    decisao = classificar_confirmacao(mensagem)
+    if decisao != "outra":
+        if not pendente or (
+            enviada_em is not None and enviada_em.replace(microsecond=0) < conversa.updated_at
+        ):
+            return RespostaDominio(_MSG_NAO_ENTENDI)
+        if decisao == "nao":
+            await _limpar_pendencia(db, telefone)
+            return RespostaDominio("Ok, descartei.")
+        intencao = _como_dict(conversa.intencao)
+        conta_id = await _conta_do_lancamento(db, vinculo, intencao)
+        if conta_id is None:
+            await _limpar_pendencia(db, telefone)
+            return RespostaDominio(_MSG_CONTA_INDISPONIVEL)
+        await _gravar_transacao(db, conta_id, intencao)
+        await _limpar_pendencia(db, telefone)
+        return RespostaDominio(f"Registrado ✓ {resumo_intencao(intencao)}")
+
+    contexto = await _montar_contexto(db, vinculo.conta_id)
+    return PreparacaoExtracao(vinculo, conversa, pendente, contexto)
+
+
+async def conversa_igual(
+    db: AsyncSession, telefone: str, preparo: PreparacaoExtracao,
+) -> bool:
+    await aplicar_tenant(db, preparo.vinculo.tenant_id)
+    return await _ler_conversa(db, telefone) == preparo.conversa
+
+
+async def aplicar_extracao(
+    db: AsyncSession, telefone: str, preparo: PreparacaoExtracao, resultado: ResultadoExtracao,
+) -> RespostaDominio:
+    """Assume que o chamador revalidou o vínculo e a conversa na mesma transação."""
+    if not resultado.entendeu:
+        if preparo.pendente:
+            resumo = resumo_intencao(_como_dict(preparo.conversa.intencao))
+            return RespostaDominio(f"Não entendi. Você confirma: {resumo}? (sim/não)")
+        return RespostaDominio(_MSG_NAO_ENTENDI)
+
+    intencao = asdict(resultado.intencao)
+    esclarecimento = await _resolver_destino(db, preparo.vinculo, intencao)
+    if esclarecimento is not None:
+        return esclarecimento
+    await _salvar_pendencia(db, telefone, intencao)
+    return RespostaDominio(f"{resumo_intencao(intencao)}\nConfirma? (sim/não)")
+
+
 async def processar_mensagem(
     db: AsyncSession,
     criar_extrator: Callable[[], Extrator],
     telefone: str,
     texto: str,
 ) -> str:
+    """Executa o domínio em uma sessão já aberta."""
+    recebida_em = await db.scalar(text("SELECT clock_timestamp()"))
     telefone = normaliza_telefone(telefone)
-    canal = (
-        await db.execute(
-            text(
-                "SELECT tenant_id, conta_padrao_id, ativo "
-                "FROM whatsapp_resolver_canal(:t)"
-            ),
-            {"t": telefone},
-        )
-    ).fetchone()
-
-    if canal is None or not canal.ativo:
-        return await _onboarding(db, telefone, texto)
-
-    await aplicar_tenant(db, canal.tenant_id)
-    return await _fluxo_mensagem(
-        db, criar_extrator, telefone, canal.conta_padrao_id, texto
-    )
+    vinculo = await travar_vinculo(db, telefone)
+    preparo = await preparar_mensagem(db, telefone, texto, vinculo, recebida_em)
+    if isinstance(preparo, RespostaDominio):
+        return preparo.texto
+    resultado = await criar_extrator().extrair(texto, preparo.contexto)
+    return (await aplicar_extracao(db, telefone, preparo, resultado)).texto
 
 
-async def _onboarding(db: AsyncSession, telefone: str, texto: str) -> str:
-    codigo = extrair_codigo(texto)
-    if codigo is None:
-        return _MSG_ONBOARDING
-    row = (
-        await db.execute(
-            text("SELECT tenant_id FROM whatsapp_consumir_codigo(:c, :t)"),
-            {"c": codigo, "t": telefone},
-        )
-    ).fetchone()
-    return _MSG_CONECTADO if row is not None else _MSG_CODIGO_INVALIDO
-
-
-async def _fluxo_mensagem(
-    db: AsyncSession,
+async def processar_com_sessoes(
+    fabrica: async_sessionmaker[AsyncSession],
     criar_extrator: Callable[[], Extrator],
     telefone: str,
-    conta_padrao_id,
     texto: str,
 ) -> str:
-    conversa = (
-        await db.execute(
-            text(
-                "SELECT estado, intencao, (expira_em > now()) AS valida "
-                "FROM conversas_bot WHERE telefone = :t"
-            ),
-            {"t": telefone},
-        )
-    ).fetchone()
-    pendente = (
-        conversa is not None
-        and conversa.estado == "aguardando_confirmacao"
-        and conversa.valida
-    )
+    """Canal síncrono com extração fora da transação de domínio."""
+    recebida_em = None
+    telefone = normaliza_telefone(telefone)
+    preparo_anterior = None
+    for _ in range(2):
+        async with fabrica.begin() as db:
+            if recebida_em is None:
+                recebida_em = await db.scalar(text("SELECT clock_timestamp()"))
+            vinculo = await travar_vinculo(db, telefone)
+            if preparo_anterior is not None and vinculo != preparo_anterior.vinculo:
+                return "O vínculo mudou. Envie a mensagem novamente."
+            preparo = await preparar_mensagem(db, telefone, texto, vinculo, recebida_em)
+            if isinstance(preparo, RespostaDominio):
+                return preparo.texto
 
-    if pendente:
-        decisao = classificar_confirmacao(texto)
-        if decisao == "sim":
-            intencao = _como_dict(conversa.intencao)
-            await _gravar_transacao(db, conta_padrao_id, intencao)
-            await _limpar_pendencia(db, telefone)
-            return f"Registrado ✓ {resumo_intencao(intencao)}"
-        if decisao == "nao":
-            await _limpar_pendencia(db, telefone)
-            return "Ok, descartei."
-        # "outra" -> cai para re-extração abaixo.
-
-    contexto = await _montar_contexto(db, conta_padrao_id)
-    extrator = criar_extrator()
-    resultado = await extrator.extrair(texto, contexto)
-    if not resultado.entendeu:
-        if pendente:
-            resumo = resumo_intencao(_como_dict(conversa.intencao))
-            return f"Não entendi. Você confirma: {resumo}? (sim/não)"
-        return _MSG_NAO_ENTENDI
-
-    intencao = {
-        "tipo": resultado.intencao.tipo,
-        "valor": resultado.intencao.valor,
-        "descricao": resultado.intencao.descricao,
-        "categoria": resultado.intencao.categoria,
-        "data": resultado.intencao.data,
-    }
-    await _salvar_pendencia(db, telefone, intencao)
-    return f"{resumo_intencao(intencao)}\nConfirma? (sim/não)"
+        resultado = await criar_extrator().extrair(texto, preparo.contexto)
+        async with fabrica.begin() as db:
+            if await travar_vinculo(db, telefone) != preparo.vinculo:
+                return "O vínculo mudou. Envie a mensagem novamente."
+            if not await conversa_igual(db, telefone, preparo):
+                preparo_anterior = preparo
+                continue
+            return (await aplicar_extracao(db, telefone, preparo, resultado)).texto
+    return "A conversa mudou. Envie a mensagem novamente."
 
 
 async def _montar_contexto(db: AsyncSession, conta_padrao_id) -> ContextoExtracao:
@@ -157,13 +234,84 @@ async def _montar_contexto(db: AsyncSession, conta_padrao_id) -> ContextoExtraca
             await db.execute(text("SELECT nome, tipo FROM categorias"))
         ).fetchall()
     ]
-    conta_nome = (
-        await db.execute(
-            text("SELECT nome FROM contas WHERE id = :id"), {"id": conta_padrao_id}
-        )
-    ).scalar() or ""
+    conta_nome = await _nome_conta(db, conta_padrao_id)
+    contas = [{"nome": c["nome"]} for c in await _contas_ativas(db)]
     return ContextoExtracao(
-        categorias=categorias, conta_padrao=conta_nome, hoje=_hoje()
+        categorias=categorias, conta_padrao=conta_nome, hoje=_hoje(), contas=contas
+    )
+
+
+async def _nome_conta(db: AsyncSession, conta_id) -> str:
+    return (
+        await db.execute(text("SELECT nome FROM contas WHERE id = :id"), {"id": conta_id})
+    ).scalar() or ""
+
+
+async def _contas_ativas(db: AsyncSession) -> list[dict]:
+    """Contas ativas do tenant corrente (a RLS filtra por tenant)."""
+    return [
+        {"id": r.id, "nome": r.nome}
+        for r in (
+            await db.execute(text("SELECT id, nome FROM contas WHERE ativo ORDER BY nome"))
+        ).fetchall()
+    ]
+
+
+def _nomes(opcoes) -> str:
+    return ", ".join(o["nome"] for o in opcoes) or "nenhuma"
+
+
+async def _resolver_destino(
+    db: AsyncSession, vinculo: Vinculo, intencao: dict,
+) -> RespostaDominio | None:
+    """Resolve conta e categoria citadas e as grava em `intencao`.
+
+    Devolve a resposta de esclarecimento (sem pendência) se a conta não existe ou se
+    conta/categoria são ambíguas; None quando resolveu. Sem menção de conta vale a
+    padrão do canal (só o nome é guardado, para mostrar na confirmação).
+    """
+    mencao = intencao.get("conta")
+    if mencao:
+        contas = await _contas_ativas(db)
+        conta = resolver_nome(mencao, contas)
+        if conta.status == "ausente":
+            return RespostaDominio(
+                f"Não achei a conta '{mencao}'. Suas contas: {_nomes(contas)}."
+            )
+        if conta.status == "ambigua":
+            return RespostaDominio(
+                f"A conta '{mencao}' pode ser: {_nomes(conta.opcoes)}. "
+                "Envie de novo citando o nome completo."
+            )
+        intencao["conta_id"] = str(conta.escolhido["id"])
+        intencao["conta_nome"] = conta.escolhido["nome"]
+    else:
+        intencao["conta_nome"] = await _nome_conta(db, vinculo.conta_id)
+
+    categorias = [
+        c for c in await _categorias_com_id(db) if c["tipo"] == intencao["tipo"]
+    ]
+    categoria = resolver_nome(intencao.get("categoria"), categorias)
+    if categoria.status == "ambigua":
+        return RespostaDominio(
+            f"A categoria '{intencao['categoria']}' pode ser: {_nomes(categoria.opcoes)}. "
+            "Envie de novo citando o nome completo."
+        )
+    achada = categoria.escolhido
+    intencao["categoria_id"] = str(achada["id"]) if achada else None
+    intencao["categoria_nome"] = achada["nome"] if achada else None
+    return None
+
+
+async def _conta_do_lancamento(db: AsyncSession, vinculo: Vinculo, intencao: dict):
+    """Conta onde gravar: a resolvida no pedido, revalidada (existe, ativa, do tenant
+    pela RLS), ou a padrão do canal para pendência sem conta citada. None se a conta
+    resolvida deixou de valer."""
+    alvo = intencao.get("conta_id")
+    if not alvo:
+        return vinculo.conta_id
+    return await db.scalar(
+        text("SELECT id FROM contas WHERE id = :id AND ativo"), {"id": UUID(alvo)}
     )
 
 
@@ -177,10 +325,21 @@ async def _categorias_com_id(db: AsyncSession) -> list[dict]:
 
 
 async def _gravar_transacao(db: AsyncSession, conta_padrao_id, intencao: dict) -> None:
-    categorias = await _categorias_com_id(db)
-    categoria_id = mapear_categoria(
-        intencao.get("categoria"), intencao["tipo"], categorias
-    )
+    if "categoria_id" in intencao:
+        # Pendência da 2c: categoria já resolvida; revalida que ainda existe (e é visível).
+        categoria_id = (
+            await db.scalar(
+                text("SELECT id FROM categorias WHERE id = :id"),
+                {"id": UUID(intencao["categoria_id"])},
+            )
+            if intencao["categoria_id"]
+            else None
+        )
+    else:
+        # Pendência anterior à 2c: resolve pelo nome, como antes.
+        categoria_id = mapear_categoria(
+            intencao.get("categoria"), intencao["tipo"], await _categorias_com_id(db)
+        )
     await db.execute(
         text(
             "INSERT INTO transacoes "
@@ -209,15 +368,15 @@ async def _salvar_pendencia(db: AsyncSession, telefone: str, intencao: dict) -> 
         text(
             "INSERT INTO conversas_bot "
             "(tenant_id, telefone, estado, intencao, expira_em, updated_at) "
-            "VALUES ("
+            "SELECT "
             f"  {_TENANT_EXPR}, :tel, 'aguardando_confirmacao', "
-            "  CAST(:intencao AS jsonb), now() + interval '15 minutes', now()"
-            ") "
+            "  CAST(:intencao AS jsonb), relogio.agora + interval '15 minutes', relogio.agora "
+            "FROM (SELECT clock_timestamp() AS agora) relogio "
             "ON CONFLICT (telefone) DO UPDATE SET "
             "  estado = 'aguardando_confirmacao', "
             "  intencao = EXCLUDED.intencao, "
             "  expira_em = EXCLUDED.expira_em, "
-            "  updated_at = now()"
+            "  updated_at = EXCLUDED.updated_at"
         ),
         {"tel": telefone, "intencao": json.dumps(intencao)},
     )
@@ -227,40 +386,7 @@ async def _limpar_pendencia(db: AsyncSession, telefone: str) -> None:
     await db.execute(
         text(
             "UPDATE conversas_bot SET estado = 'sem_pendencia', intencao = NULL, "
-            "expira_em = NULL, updated_at = now() WHERE telefone = :tel"
+            "expira_em = NULL, updated_at = clock_timestamp() WHERE telefone = :tel"
         ),
         {"tel": telefone},
     )
-
-
-async def processar_webhook(
-    session_factory,
-    criar_extrator: Callable[[], Extrator],
-    emissor: EmissorWhatsapp,
-    telefone: str,
-    tipo: str,
-    texto: str | None,
-) -> None:
-    """Roda fora do ciclo do request (BackgroundTask): abre a própria sessão,
-    obtém a resposta do cérebro (ou a orientação de não-texto) e a envia."""
-    try:
-        if tipo != "text":
-            resposta = MSG_SO_TEXTO
-        else:
-            async with session_factory() as db:
-                try:
-                    resposta = await processar_mensagem(
-                        db, criar_extrator, telefone, texto or ""
-                    )
-                    await db.commit()
-                except Exception:
-                    await db.rollback()
-                    raise
-    except Exception:
-        logger.exception("Falha ao processar mensagem do webhook.")
-        return
-
-    try:
-        await emissor.enviar(telefone, resposta)
-    except Exception:
-        logger.exception("Falha ao enviar resposta pelo WhatsApp.")

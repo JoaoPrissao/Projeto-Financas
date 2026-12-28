@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 import uuid
+from dataclasses import dataclass
 from typing import Literal
 
 _SENTIDO_POR_TIPO = {"despesa": "saida", "receita": "entrada"}
@@ -51,6 +52,45 @@ def mapear_categoria(
     return None
 
 
+@dataclass(frozen=True)
+class Resolucao:
+    """Resultado de casar uma menção com os nomes reais.
+
+    `unica`: `escolhido` é o candidato; `ambigua`: `opcoes` lista os que casaram;
+    `ausente`: nada casou (ou a menção veio vazia).
+    """
+
+    status: Literal["unica", "ambigua", "ausente"]
+    escolhido: dict | None = None
+    opcoes: tuple[dict, ...] = ()
+
+
+def _palavras(texto: str) -> list[str]:
+    return re.sub(r"[^a-z0-9]+", " ", _sem_acento(texto.lower())).split()
+
+
+def resolver_nome(nome: str | None, candidatos: list[dict]) -> Resolucao:
+    """Casa `nome` com `candidatos` ([{"id", "nome", ...}]) sem I/O.
+
+    Ordem: igualdade exata (normalizada) vence; senão, todas as palavras da menção
+    contidas no nome do candidato, em qualquer ordem. Um resultado é única, mais de
+    um é ambígua e nenhum é ausente.
+    """
+    alvo = _palavras(nome or "")
+    if not alvo:
+        return Resolucao("ausente")
+
+    exatos = [c for c in candidatos if _palavras(c["nome"]) == alvo]
+    achados = exatos or [
+        c for c in candidatos if set(alvo) <= set(_palavras(c["nome"]))
+    ]
+    if not achados:
+        return Resolucao("ausente")
+    if len(achados) == 1:
+        return Resolucao("unica", escolhido=achados[0])
+    return Resolucao("ambigua", opcoes=tuple(achados))
+
+
 def extrair_codigo(texto: str) -> str | None:
     m = re.search(r"\b(\d{6})\b", texto or "")
     return m.group(1) if m else None
@@ -61,4 +101,9 @@ def resumo_intencao(intencao: dict) -> str:
     valor = intencao.get("valor", "?")
     descricao = intencao.get("descricao", "")
     data = intencao.get("data", "")
-    return f"{tipo} de R$ {valor} — {descricao} ({data})"
+    resumo = f"{tipo} de R$ {valor} — {descricao} ({data})"
+    # Pendências antigas (anteriores à 2c) não têm conta resolvida e mantêm o formato.
+    if intencao.get("conta_nome"):
+        categoria = intencao.get("categoria_nome") or "sem categoria"
+        resumo += f" — conta {intencao['conta_nome']} · {categoria}"
+    return resumo

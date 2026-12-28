@@ -22,6 +22,9 @@ os.environ["AMBIENTE"] = "dev"
 os.environ["WHATSAPP_SIMULACAO_SECRET"] = "test-simulacao-secret"
 os.environ["WHATSAPP_APP_SECRET"] = "test-app-secret"
 os.environ["WHATSAPP_VERIFY_TOKEN"] = "test-verify-token"
+# O handler 2b só admite eventos da origem configurada (plano 04-03-T2); os
+# testes montam payloads com este phone_number_id.
+os.environ["WHATSAPP_PHONE_NUMBER_ID"] = "123456"
 
 import pytest
 import pytest_asyncio
@@ -34,6 +37,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 ADMIN_URL = os.getenv("DATABASE_URL_ADMIN", os.getenv("DATABASE_URL"))
 APP_PWD = os.getenv("APP_DB_PASSWORD", "financas_app_dev")
 TEST_DB = "financas_test_db"
+MIGRATION_TEST_DB = "financas_migration_test_db"
 
 _admin = make_url(ADMIN_URL)
 _test_admin = _admin.set(database=TEST_DB)
@@ -41,6 +45,48 @@ _test_app = _admin.set(
     database=TEST_DB, username="financas_app", password=APP_PWD
 )
 _sync_admin = _admin.set(drivername="postgresql+psycopg2")
+
+
+@pytest.fixture
+def banco_migracao(monkeypatch):
+    """Cria uma base de migração distinta do banco recriado pela suíte."""
+    if (_sync_admin.host, _sync_admin.port or 5432, _sync_admin.database) not in {
+        ("db", 5432, "financas_db"),
+        ("localhost", 5432, "financas_db"),
+        ("127.0.0.1", 5432, "financas_db"),
+        ("::1", 5432, "financas_db"),
+    }:
+        raise RuntimeError("O teste de migração exige o PostgreSQL local de desenvolvimento.")
+    destino_admin = _sync_admin.set(database=MIGRATION_TEST_DB)
+    destino_app = _test_app.set(
+        database=MIGRATION_TEST_DB, drivername="postgresql+psycopg2",
+    )
+    controle = create_engine(
+        _sync_admin.set(database="postgres"), isolation_level="AUTOCOMMIT",
+    )
+    admin = create_engine(destino_admin)
+    app = create_engine(destino_app)
+
+    def migrar(revisao):
+        assert destino_admin.database == MIGRATION_TEST_DB != TEST_DB
+        cfg = Config(os.path.join(os.path.dirname(__file__), "..", "alembic.ini"))
+        with monkeypatch.context() as ambiente:
+            ambiente.setenv(
+                "DATABASE_URL_ADMIN", destino_admin.render_as_string(hide_password=False),
+            )
+            command.upgrade(cfg, revisao)
+
+    try:
+        with controle.connect() as db:
+            db.exec_driver_sql(f"DROP DATABASE IF EXISTS {MIGRATION_TEST_DB}")
+            db.exec_driver_sql(f"CREATE DATABASE {MIGRATION_TEST_DB}")
+        yield admin, app, migrar
+    finally:
+        admin.dispose()
+        app.dispose()
+        with controle.connect() as db:
+            db.exec_driver_sql(f"DROP DATABASE IF EXISTS {MIGRATION_TEST_DB}")
+        controle.dispose()
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -111,6 +157,8 @@ async def _limpa_dados(admin_engine):
     yield
     async with admin_engine.begin() as c:
         for tabela in [
+            "whatsapp_outbox", "whatsapp_inbox", "mensagens_whatsapp_processadas",
+            "whatsapp_remetentes",
             "conversas_bot", "codigos_pareamento", "canais_whatsapp",
             "transacoes", "faturas", "orcamentos", "parcelamentos",
             "recorrencias", "contas",
