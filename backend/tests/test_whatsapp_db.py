@@ -163,8 +163,8 @@ async def test_whatsapp_vinculo_geracao_aba_e_conversa_legada(admin_engine, app_
         for tenant, conta in ((a, conta_a), (b, conta_b), (a, outra_conta_a)):
             await db.execute(text(
                 "INSERT INTO contas (id, tenant_id, nome, tipo) "
-                "VALUES (:id, :tenant, 'Teste', 'corrente')"
-            ), {"id": conta, "tenant": tenant})
+                "VALUES (:id, :tenant, :nome, 'corrente')"
+            ), {"id": conta, "tenant": tenant, "nome": f"Teste {str(conta)[:8]}"})
         for codigo, tenant, conta in (
             ("111101", a, conta_a), ("111102", b, conta_b),
             ("111103", a, conta_a), ("111104", a, conta_a),

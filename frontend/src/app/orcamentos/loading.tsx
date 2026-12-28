@@ -6,7 +6,7 @@ export default function OrcamentosLoading() {
     <AppShell ativo="orcamentos">
       <EstadoTela
         variante="loading"
-        titulo="Carregando orcamentos"
+        titulo="Carregando orçamentos"
         descricao="Calculando limites, uso atual e alertas por envelope."
       />
     </AppShell>

@@ -46,7 +46,7 @@ export function ControlesFiltrosTransacoes({
         value={filtros.termo}
         onChange={(evento) => onChange({ ...filtros, termo: evento.target.value })}
         className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
-        placeholder="Buscar por descricao"
+        placeholder="Buscar por descrição"
       />
       <select
         value={filtros.tipo}
@@ -58,7 +58,7 @@ export function ControlesFiltrosTransacoes({
         <option value="todos">Todos os tipos</option>
         <option value="receita">Receitas</option>
         <option value="despesa">Despesas</option>
-        <option value="transferencia">Transferencias</option>
+        <option value="transferencia">Transferências</option>
       </select>
       <input
         type="date"

@@ -31,7 +31,7 @@ describe("FormularioTransacao", () => {
 
     expect(screen.queryByRole("option", { name: "Transferencia" })).toBeNull();
     expect(screen.getByLabelText("Tipo")).toHaveAttribute("name", "tipo");
-    expect(screen.getByLabelText("Descricao")).toHaveAttribute(
+    expect(screen.getByLabelText("Descrição")).toHaveAttribute(
       "name",
       "descricao",
     );

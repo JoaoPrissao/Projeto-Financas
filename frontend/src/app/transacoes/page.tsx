@@ -15,10 +15,10 @@ export default async function TransacoesPage() {
       <div className="space-y-6">
         <section>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Lancamentos
+            Lançamentos
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            Historico de transacoes
+            Histórico de transações
           </h1>
         </section>
         <TransacoesClient transacoes={transacoes} />

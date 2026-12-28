@@ -8,8 +8,8 @@ export default function DashboardError({ reset }: { reset: () => void }) {
     <AppShell ativo="dashboard">
       <EstadoTela
         variante="erro"
-        titulo="Nao foi possivel carregar o dashboard"
-        descricao="Tente novamente. Se o problema continuar, confira se a fonte de dados do frontend esta disponivel."
+        titulo="Não foi possível carregar o dashboard"
+        descricao="Tente novamente. Se o problema continuar, confira se a fonte de dados do frontend está disponível."
         acao={{ label: "Tentar novamente", onClick: reset }}
       />
     </AppShell>

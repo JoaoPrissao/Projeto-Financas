@@ -22,7 +22,7 @@ export function FormularioOrcamento({
   return (
     <form
       action={formAction}
-      aria-label="Novo orcamento"
+      aria-label="Novo orçamento"
       className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6"
     >
       <label className="grid gap-2" htmlFor="categoria-orcamento">
@@ -69,7 +69,7 @@ export function FormularioOrcamento({
         disabled={pendente}
         className="rounded-lg bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
       >
-        {pendente ? "Salvando..." : "Criar orcamento"}
+        {pendente ? "Salvando..." : "Criar orçamento"}
       </button>
     </form>
   );

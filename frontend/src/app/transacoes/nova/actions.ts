@@ -37,7 +37,7 @@ export async function criarTransacaoAction(
       redirect("/login");
     }
     return {
-      erro: erro instanceof Error ? erro.message : "Nao foi possivel criar a transacao.",
+      erro: erro instanceof Error ? erro.message : "Não foi possível criar a transação.",
     };
   }
 

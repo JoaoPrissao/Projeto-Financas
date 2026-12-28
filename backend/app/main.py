@@ -5,7 +5,8 @@ Evolucao do Gerezin CRM:
 - Gerezin: init_db + migrate_db no lifespan (DDL + migrations manuais)
 - Aqui: verificar_conexao no lifespan (Alembic cuida das migrations)
 - Gerezin: SecurityHeadersMiddleware + GZip + CORS
-- Aqui: CORS por enquanto; SecurityHeaders + GZip na Fase 6 (polimento)
+- Aqui: CORS (origens validadas no startup) + cabeçalhos de segurança em ASGI
+  puro (core/cabecalhos.py); GZip não entra
 
 Referencia Gerezin: backend/main.py
 """
@@ -26,6 +27,7 @@ from app.api.v1 import tags as tags_router
 from app.api.v1 import transacoes as transacoes_router
 from app.api.v1 import whatsapp as whatsapp_router
 from app.api.v1 import whatsapp_webhook as whatsapp_webhook_router
+from app.core.cabecalhos import CabecalhosSeguranca
 from app.core.config import settings
 from app.core.database import verificar_conexao, fechar_engine
 
@@ -73,6 +75,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+# Registrado depois do CORS: fica por fora, então o preflight também recebe.
+app.add_middleware(CabecalhosSeguranca, hsts=settings.AMBIENTE == "prod")
 
 
 # ─── Rotas base ───────────────────────────────

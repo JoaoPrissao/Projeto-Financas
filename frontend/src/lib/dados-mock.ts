@@ -266,12 +266,12 @@ export const insightsFinanceirosMock: InsightFinanceiro[] = [
   },
   {
     titulo: "Moradia concentrada",
-    descricao: "Moradia representa mais da metade das despesas do periodo.",
+    descricao: "Moradia representa mais da metade das despesas do período.",
     tom: "ambar",
   },
   {
-    titulo: "Servicos controlados",
-    descricao: "Assinaturas estao abaixo do limite demo para o mes.",
+    titulo: "Serviços controlados",
+    descricao: "Assinaturas estão abaixo do limite demo para o mês.",
     tom: "positivo",
   },
 ];

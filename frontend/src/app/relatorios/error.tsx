@@ -8,8 +8,8 @@ export default function RelatoriosError({ reset }: { reset: () => void }) {
     <AppShell ativo="relatorios">
       <EstadoTela
         variante="erro"
-        titulo="Nao foi possivel carregar os relatorios"
-        descricao="Tente novamente para reconstruir a leitura financeira do periodo."
+        titulo="Não foi possível carregar os relatórios"
+        descricao="Tente novamente para reconstruir a leitura financeira do período."
         acao={{ label: "Tentar novamente", onClick: reset }}
       />
     </AppShell>

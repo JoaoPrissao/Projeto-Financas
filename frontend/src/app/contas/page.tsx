@@ -7,9 +7,9 @@ import { formatarMoeda } from "@/lib/formatacao";
 
 const rotulosTipoConta = {
   corrente: "Conta corrente",
-  poupanca: "Poupanca",
+  poupanca: "Poupança",
   carteira: "Carteira",
-  cartao_credito: "Cartao de credito",
+  cartao_credito: "Cartão de crédito",
 };
 
 export default async function ContasPage() {

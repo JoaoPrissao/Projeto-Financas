@@ -43,9 +43,9 @@ export function FormularioConta() {
             className="rounded-lg border px-3 py-2.5 outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
           >
             <option value="corrente">Conta corrente</option>
-            <option value="poupanca">Poupanca</option>
+            <option value="poupanca">Poupança</option>
             <option value="carteira">Carteira</option>
-            <option value="cartao_credito">Cartao de credito</option>
+            <option value="cartao_credito">Cartão de crédito</option>
           </select>
         </label>
       </div>

@@ -1,0 +1,12 @@
+# O BuildKit usa este arquivo no lugar do .dockerignore quando o Dockerfile é o
+# Dockerfile.prod; por isso as exclusões gerais estão repetidas aqui.
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+tests/
+pytest.ini
+requirements-dev.txt

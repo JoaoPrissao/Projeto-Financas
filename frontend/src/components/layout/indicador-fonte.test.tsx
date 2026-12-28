@@ -8,6 +8,7 @@ describe("IndicadorFonte", () => {
   });
 
   it("mostra api quando a fonte de dados e api", () => {
+    vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_FONTE_DADOS", "api");
 
     render(<IndicadorFonte />);
@@ -16,6 +17,7 @@ describe("IndicadorFonte", () => {
   });
 
   it("mostra demo quando a fonte de dados e mock", () => {
+    vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_FONTE_DADOS", "mock");
 
     render(<IndicadorFonte />);
@@ -24,10 +26,23 @@ describe("IndicadorFonte", () => {
   });
 
   it("permite fixar o selo demo em telas de dados de exemplo", () => {
+    vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_FONTE_DADOS", "api");
 
     render(<IndicadorFonte modo="mock" />);
 
     expect(screen.getByText("demo")).toBeVisible();
   });
+
+  it.each(["production", "test"])(
+    "não renderiza nada em %s",
+    (ambiente) => {
+      vi.stubEnv("NODE_ENV", ambiente);
+      vi.stubEnv("NEXT_PUBLIC_FONTE_DADOS", "api");
+
+      const { container } = render(<IndicadorFonte />);
+
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
 });

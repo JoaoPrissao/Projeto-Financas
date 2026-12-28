@@ -7,7 +7,7 @@ import { fonteDados } from "@/lib/fontes-dados";
 import OrcamentosPage from "./page";
 
 vi.mock("@/components/financeiro/formulario-orcamento", () => ({
-  FormularioOrcamento: () => <form aria-label="Novo orcamento" />,
+  FormularioOrcamento: () => <form aria-label="Novo orçamento" />,
 }));
 vi.mock("@/lib/api/com-auth", () => ({
   comAuthOuLogin: vi.fn((fn: () => Promise<unknown>) => fn()),
@@ -64,7 +64,7 @@ describe("OrcamentosPage", () => {
     expect(comAuthOuLogin).toHaveBeenCalled();
     expect(screen.getAllByText("Moradia")[0]).toBeVisible();
     expect(screen.getByText("Alerta")).toBeVisible();
-    expect(screen.getByRole("form", { name: "Novo orcamento" })).toBeVisible();
+    expect(screen.getByRole("form", { name: "Novo orçamento" })).toBeVisible();
   });
 
   it("exibe empty-state quando nao ha orcamentos", async () => {
@@ -78,7 +78,7 @@ describe("OrcamentosPage", () => {
 
     render(await OrcamentosPage());
 
-    expect(screen.getByText(/nenhum orcamento/i)).toBeVisible();
-    expect(screen.getByRole("form", { name: "Novo orcamento" })).toBeVisible();
+    expect(screen.getByText(/nenhum orçamento/i)).toBeVisible();
+    expect(screen.getByRole("form", { name: "Novo orçamento" })).toBeVisible();
   });
 });

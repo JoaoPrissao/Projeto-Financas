@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fonteDados } from "@/lib/fontes-dados";
+import { ErroApi } from "@/lib/fontes-dados/api";
 import {
   NOME_COOKIE_SESSAO,
   opcoesCookieSessao,
@@ -7,11 +8,17 @@ import {
 } from "@/lib/auth/sessao";
 
 export async function POST(request: Request) {
+  // Defesa contra CSRF de login: só JSON, que força o preflight em outro site.
+  const tipo = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (tipo !== "application/json") {
+    return NextResponse.json({ erro: "Requisição inválida." }, { status: 415 });
+  }
+
   let corpo: { email?: string; senha?: string };
   try {
     corpo = await request.json();
   } catch {
-    return NextResponse.json({ erro: "Requisicao invalida." }, { status: 400 });
+    return NextResponse.json({ erro: "Requisição inválida." }, { status: 400 });
   }
 
   const { email, senha } = corpo;
@@ -37,7 +44,9 @@ export async function POST(request: Request) {
     return resposta;
   } catch (error) {
     const mensagem =
-      error instanceof Error ? error.message : "Nao foi possivel entrar.";
-    return NextResponse.json({ erro: mensagem }, { status: 401 });
+      error instanceof Error ? error.message : "Não foi possível entrar.";
+    // 429 do backend (limite de tentativas) chega como 429; o resto segue 401.
+    const status = error instanceof ErroApi && error.status === 429 ? 429 : 401;
+    return NextResponse.json({ erro: mensagem }, { status });
   }
 }

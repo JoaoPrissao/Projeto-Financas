@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
       <section className="hidden border-r border-border bg-sidebar p-10 lg:flex lg:flex-col lg:justify-between">
         <div>
           <p className="text-xl font-semibold tracking-tight">
-            Projeto Financas<span className="text-primary">.</span>
+            Projeto Finanças<span className="text-primary">.</span>
           </p>
           <div className="mt-16 max-w-xl">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
@@ -25,8 +25,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
               Controle financeiro com cara de painel operacional.
             </h1>
             <p className="mt-5 max-w-md text-base leading-7 text-muted-foreground">
-              Superficies solidas, numeros em mono e um unico sinal ambar para
-              acoes importantes.
+              Superfícies sólidas, números em mono e um único sinal âmbar para
+              ações importantes.
             </p>
           </div>
         </div>
@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps = {}) {
       <section className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-md rounded-xl border border-border bg-card p-6">
           <p className="text-sm font-semibold text-muted-foreground">
-            Projeto Financas<span className="text-primary">.</span>
+            Projeto Finanças<span className="text-primary">.</span>
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">
             Entrar na sua conta

@@ -7,7 +7,7 @@ export default function DashboardLoading() {
       <EstadoTela
         variante="loading"
         titulo="Carregando dashboard"
-        descricao="Buscando indicadores, ultimas transacoes e leitura do mes."
+        descricao="Buscando indicadores, últimas transações e leitura do mês."
       />
     </AppShell>
   );

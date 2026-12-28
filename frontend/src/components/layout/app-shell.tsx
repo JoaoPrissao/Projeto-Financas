@@ -15,17 +15,17 @@ import { ehModoApi } from "@/lib/fontes-dados/modo";
 
 const itensNavegacao = [
   { href: "/dashboard", label: "Dashboard", icon: BarChart3, id: "dashboard" },
-  { href: "/transacoes", label: "Transacoes", icon: ReceiptText, id: "transacoes" },
+  { href: "/transacoes", label: "Transações", icon: ReceiptText, id: "transacoes" },
   { href: "/contas", label: "Contas", icon: Wallet, id: "contas" },
-  { href: "/relatorios", label: "Relatorios", icon: PieChart, id: "relatorios" },
+  { href: "/relatorios", label: "Relatórios", icon: PieChart, id: "relatorios" },
   {
     href: "/transacoes/nova",
-    label: "Nova transacao",
+    label: "Nova transação",
     icon: PlusCircle,
     id: "nova-transacao",
   },
-  { href: "/orcamentos", label: "Orcamentos", icon: WalletCards, id: "orcamentos" },
-  { href: "/configuracoes", label: "Configuracoes", icon: Settings, id: "configuracoes" },
+  { href: "/orcamentos", label: "Orçamentos", icon: WalletCards, id: "orcamentos" },
+  { href: "/configuracoes", label: "Configurações", icon: Settings, id: "configuracoes" },
 ];
 
 type RotaAtiva =
@@ -61,13 +61,13 @@ export function AppShell({
             <Landmark className="h-4 w-4" />
           </span>
           <span className="text-lg font-semibold tracking-tight">
-            Projeto Financas<span className="text-primary">.</span>
+            Projeto Finanças<span className="text-primary">.</span>
           </span>
         </Link>
 
         <nav className="space-y-1">
           <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-            Operacao
+            Operação
           </p>
           {itensNavegacao.map((item) => {
             const Icone = item.icon;
@@ -108,10 +108,13 @@ export function AppShell({
       <div className="lg:pl-64">
         <header className="sticky top-0 z-10 border-b border-border bg-background/95 px-4 py-4 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/dashboard" className="font-semibold tracking-tight lg:hidden">
-              Projeto Financas<span className="text-primary">.</span>
-            </Link>
-            <nav className="scrollbar-none flex gap-2 overflow-x-auto pb-1 lg:hidden">
+            <div className="flex items-center justify-between gap-3 lg:hidden">
+              <Link href="/dashboard" className="font-semibold tracking-tight">
+                Projeto Finanças<span className="text-primary">.</span>
+              </Link>
+              <BotaoSair variante="cabecalho" />
+            </div>
+            <nav className="scrollbar-none flex min-w-0 gap-2 overflow-x-auto pb-1 lg:hidden">
               {itensMobile.map((item) => {
                 const Icone = item.icon;
                 const estaAtivo = item.id === ativo;
@@ -138,7 +141,7 @@ export function AppShell({
                 className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
               >
                 <PlusCircle className="h-4 w-4" />
-                Nova transacao
+                Nova transação
               </Link>
             </div>
           </div>

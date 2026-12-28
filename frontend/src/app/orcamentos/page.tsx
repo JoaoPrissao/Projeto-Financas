@@ -52,17 +52,17 @@ export default async function OrcamentosPage() {
         <section className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">
-              Orcamentos
+              Orçamentos
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-              Limites do mes
+              Limites do mês
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <IndicadorFonte />
             <div className="rounded-xl border border-border bg-card px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Disponivel
+                Disponível
               </p>
               <p className="mt-1 font-mono text-xl font-medium">
                 {formatarMoeda(disponivelTotal)}
@@ -103,13 +103,13 @@ export default async function OrcamentosPage() {
         </section>
 
         <section className="grid gap-4 xl:grid-cols-[1fr_360px]">
-          <div className="grid gap-4">
+          <div className="grid min-w-0 gap-4">
             {vazio ? (
               <article className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
-                <p className="text-lg font-semibold">Nenhum orcamento ainda</p>
+                <p className="text-lg font-semibold">Nenhum orçamento ainda</p>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Defina um teto de gasto por categoria no formulario ao lado para
-                  comecar a acompanhar seus limites do mes.
+                  Defina um teto de gasto por categoria no formulário ao lado para
+                  começar a acompanhar seus limites do mês.
                 </p>
               </article>
             ) : (
@@ -180,7 +180,7 @@ export default async function OrcamentosPage() {
             {vazio ? null : (
               <article className="rounded-xl border border-border bg-card p-5">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                  Distribuicao
+                  Distribuição
                 </p>
                 <div className="mt-5 space-y-3">
                   {orcamentos.map((orcamento) => {

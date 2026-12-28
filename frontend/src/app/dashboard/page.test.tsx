@@ -30,7 +30,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByText("Lancamentos no periodo")).toBeVisible();
+    expect(screen.getByText("Lançamentos no período")).toBeVisible();
     expect(screen.queryByText(/Transacoes no mock/i)).not.toBeInTheDocument();
   });
 
@@ -40,7 +40,7 @@ describe("DashboardPage", () => {
     render(await DashboardPage());
 
     expect(
-      screen.queryByText(/Proximo sinal operacional/i),
+      screen.queryByText(/Próximo sinal operacional/i),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Ambiente demo/i)).not.toBeInTheDocument();
   });
@@ -50,7 +50,7 @@ describe("DashboardPage", () => {
 
     render(await DashboardPage());
 
-    expect(screen.getByText(/Proximo sinal operacional/i)).toBeVisible();
+    expect(screen.getByText(/Próximo sinal operacional/i)).toBeVisible();
     expect(screen.getByText("Ambiente demo - dados de exemplo.")).toBeVisible();
   });
 });

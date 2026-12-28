@@ -77,7 +77,7 @@ def test_whatsapp_upgrade_limpo_e_grants(banco_migracao):
     admin, app, migrar = banco_migracao
     migrar("head")
     with admin.connect() as db:
-        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "2a810b4de073"
+        assert db.scalar(text("SELECT version_num FROM alembic_version")) == "d4e6f8a0c2b3"
         rows = db.execute(text(
             "SELECT p.proconfig, "
             "NOT EXISTS (SELECT 1 FROM aclexplode(p.proacl) acl WHERE acl.grantee = 0) "
