@@ -1,0 +1,2 @@
+# O Postgres roda este script dentro de um contêiner Linux: com CRLF ele não executa.
+*.sh text eol=lf

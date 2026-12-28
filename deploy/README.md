@@ -1,9 +1,9 @@
 # Deploy de produção (OPS-02)
 
-Passo a passo para subir o Finanças num servidor com Docker. Nada aqui foi executado
-ainda: os arquivos foram escritos e testados só pelo texto (o `compose` de produção e
-as imagens nunca rodaram). O primeiro `config` e o primeiro `build` no servidor são,
-na prática, o teste real.
+Passo a passo para subir o Finanças num servidor com Docker. Ensaiado em 28/12/2026 num
+computador, com `DOMINIO=localhost` e dados inventados: build, migração, subida, cadastro,
+login, transação e saída. Falta o que só existe num servidor: domínio de verdade e
+certificado do Let's Encrypt. Parado, o conjunto usa cerca de 220 MB de memória.
 
 Todos os comandos rodam **da raiz do repositório**. Para encurtar, o resto do arquivo
 escreve `PROD` no lugar de `docker compose -f deploy/docker-compose.prod.yml`.
